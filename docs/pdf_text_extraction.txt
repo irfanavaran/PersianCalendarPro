@@ -1,0 +1,2156 @@
+‫مستندات جامع طراحی‪ ،‬معماری و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+                     ‫مجموعه کامل تصمیمات فنی‪ ،‬ساختار پروژه‪ ،‬کدهای منبع (‪ )Kotlin / Jetpack Compose‬و راهنمای تولید فایل ‪APK‬‬
+
+                                                                             ‫بخش اول‪ :‬خالصه معماری فنی و تصمیمات محصول‬
+     ‫این سند شامل تمامی مشخصات فنی‪ ،‬ساختار پوشه‌ها و کدهای کامل اپلیکیشن بومی اندروید «تقویم فارسی حرفه‌ای» است که بر پایه معماری‬
+                                                        ‫مدرن ‪ Clean Architecture + MVVM‬و زبان ‪ Kotlin‬طراحی شده است‪:‬‬
+
+    ‫رابط کاربری و تم‪ :‬پیاده‌سازی با ‪ Jetpack Compose‬و ‪ ،Material 3‬پشتیبانی کامل از چیدمان راست‌به‌چپ (‪ ،)RTL‬انتخاب ارقام‬
+                                                   ‫فارسی یا التین‪ ،‬حالت شب‪/‬روز و ‪ ۵‬پالت رنگی (با رنگ پیش‌فرض فیروزه‌ای ایرانی)‪.‬‬
+   ‫موتور تقویم سه‌گانه‪ :‬پشتیبانی هم‌زمان از هجری شمسی (تقویم اصلی با پوشش دقیق سال‌های کبیسه و مرز سال)‪ ،‬میالدی و هجری قمری‬
+                                                                                ‫(ام‌القری و نجومی با امکان اصالح دستی ‪ ۱±‬روزه)‪.‬‬
+    ‫مدیریت رویداد و وظیفه آفالین‌محور‪ :‬استفاده از دیتابیس ‪ Room‬برای ذخیره رویدادها‪ ،‬قوانین تکرار استاندارد‪ ،‬استثنای تک‌رخداد بدون‬
+                                              ‫تخریب کل سری‪ ،‬چند یادآور هم‌زمان و مدیریت وظایف همراه با زیرکار و درصد پیشرفت‪.‬‬
+ ‫زمان‌بندی دقیق و ویجت‪ :‬استفاده از ‪ AlarmManager‬برای اعالن‌های دقیق و پخش اذان با بازیابی خودکار پس از ری‌استارت گوشی‪ ،‬و‬
+                                                                                        ‫ویجت صفحه اصلی با ‪.Jetpack Glance‬‬
+‫اوقات شرعی‪ ،‬قبله‌نما و حریم خصوصی‪ :‬ماژول مستقل اوقات شرعی با ‪ ۷‬مرجع محاسباتی (شامل ژئوفیزیک دانشگاه تهران و لیوا قم)‪ ،‬بانک‬
+        ‫‪ ۵۰‬شهر ایران‪ ،‬قبله‌نمای مبتنی بر سنسور دستگاه‪ ،‬اتصال اختیاری به تقویم گوشی و بکاپ رمزگذاری‌شده با ‪.Android Keystore‬‬
+
+                                                                            ‫بخش دوم‪ :‬پاسخ‌های کلیدی و راهکارهای پیاده‌سازی‬
+                                                                                ‫تصمیم نهایی و راهکار پیاده‌سازی‬                        ‫موضوع فنی‬
+   ‫تمام قابلیت‌های کاربردی شامل تقویم سه‌گانه‪ ،‬رویداد و وظیفه‪ ،‬یادآور‪ ،‬اوقات شرعی‪ ،‬قبله‌نما‪ ،‬ویجت‪ ،‬اتصال به تقویم‬   ‫محدوده نسخه اول و آمادگی برای‬
+           ‫گوشی و بکاپ محلی در همین نسخه پیاده‌سازی شده‌اند‪ .‬فیلدهای همگام‌سازی (‪sourceCalendarId،‬‬                                ‫نسخه ابری (‪)V2‬‬
+  ‫‪ )syncStatus، updatedAt‬در دیتابیس تعبیه شده‌اند تا اتصال به سرور ابری در آینده بدون بازنویسی انجام‬
+                                                                                                            ‫شود‪.‬‬
+        ‫حجم اطالعات شهرها و محاسبات کمتر از ‪ ۵۰۰‬کیلوبایت است‪ ۷ .‬مرجع محاسباتی (ژئوفیزیک تهران‪ ،‬لیوا قم‪،‬‬                  ‫مراجع اوقات شرعی و حجم‬
+                ‫‪ ،MWL، ISNA‬ام‌القری‪ ،‬مصر و حالت دستی زوایا) همراه با اصالح دقیقه‌ای در تنظیمات قرار دارند‪.‬‬                                ‫داده‌ها‬
+    ‫بانک پایه به‌صورت فایل ‪ occasions_base.json‬داخل برنامه قرار دارد و در صورت ثبت نشانی فایل‬                        ‫به‌روزرسانی خودکار مناسبت‌ها‬
+             ‫‪ JSON‬در ‪ ،GitHub‬برنامه نسخه‌های جدید سال‌های آینده را بدون نیاز به آپدیت ‪ APK‬دریافت می‌کند‪.‬‬
+          ‫با قرار دادن فایل‌ها در یک مخزن رایگان ‪ ،GitHub‬اسکریپت ‪github/workflows/build-.‬‬                            ‫روش تبدیل کدها به فایل ‪APK‬‬
+     ‫‪ apk.yml‬به‌صورت خودکار در فضای ابری پروژه را بیلد گرفته و فایل نصبی ‪ app-debug.apk‬را در‬
+                                                                               ‫بخش ‪ Actions‬آماده دانلود می‌کند‪.‬‬
+
+
+
+
+‫‪Page 1 of 35‬‬                                                                 ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید (‪)PersianCalendarPro‬‬
+                                                             ‫ ساختار درختی پوشه‌های پروژه‬:‫بخش سوم‬
+  PersianCalendarPro/
+  ├── .github/workflows/build-apk.yml
+  ├── gradle/libs.versions.toml
+  ├── settings.gradle.kts
+  └── app/
+      ├── build.gradle.kts
+      └── src/
+          ├── test/java/ir/persiancalendar/pro/CalendarEngineTest.kt
+          └── main/
+              ├── AndroidManifest.xml
+              ├── assets/
+              │ ├── occasions_base.json
+              │ └── iran_cities.json
+              ├── res/
+              │ ├── drawable/ic_launcher_foreground.xml
+              │ ├── mipmap-anydpi-v26/ic_launcher.xml
+              │ ├── mipmap-anydpi-v26/ic_launcher_round.xml
+              │ ├── values/strings.xml
+              │ └── xml/today_widget_info.xml
+              └── java/ir/persiancalendar/pro/
+                  ├── MainActivity.kt
+                  ├── MainViewModel.kt
+                  ├── PersianCalendarApp.kt
+                  ├── core/
+                  │ ├── calendar/TripleCalendarEngine.kt
+                  │ ├── calendar/RecurrenceEngine.kt
+                  │ └── prayer/
+                  │        ├── PrayerTimesEngine.kt
+                  │        └── QiblaCompassSensor.kt
+                  ├── data/
+                  │ ├── backup/BackupManager.kt
+                  │ ├── local/
+                  │ │ ├── AppDatabase.kt
+                  │ │ ├── dao/CalendarDaos.kt
+                  │ │ └── entity/CalendarEntities.kt
+                  │ ├── model/SettingsModels.kt
+                  │ ├── repository/
+                  │ │ ├── CalendarRepository.kt
+                  │ │ ├── IranCitiesRepository.kt
+                  │ │ ├── OccasionsRepository.kt
+                  │ │ └── SettingsRepository.kt
+                  │ └── sync/DeviceCalendarSyncManager.kt
+                  ├── worker/
+                  │ ├── AlarmReceiver.kt
+                  │ ├── BootAndTimezoneReceiver.kt
+                  │ ├── ReminderScheduler.kt
+                  │ └── WidgetUpdateWorker.kt
+                  └── ui/
+                      ├── navigation/
+                      │ ├── AppDestinations.kt
+                      │ └── MainAppScaffold.kt
+                      ├── screens/
+                      │ ├── TodayScreen.kt
+                      │ ├── CalendarScreen.kt
+                      │ ├── EventEditorSheet.kt
+                      │ ├── TasksScreen.kt
+                      │ ├── OccasionsScreen.kt
+                      │ ├── QiblaScreen.kt
+                      │ ├── SearchScreen.kt
+                      │ └── SettingsScreen.kt
+                      ├── theme/AppTheme.kt
+                      └── widget/TodayWidget.kt
+
+
+
+
+Page 2 of 35                                       )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+                                   ‫ مانیفست و اسکریپت بیلد‬،Gradle ‫ فایل‌های پیکربندی‬:‫بخش چهارم‬
+ settings.gradle.kts
+
+  pluginManagement {
+      repositories {
+          google {
+              content {
+                  includeGroupByRegex("com\\.android.*")
+                  includeGroupByRegex("com\\.google.*")
+                  includeGroupByRegex("androidx.*")
+              }
+          }
+          mavenCentral()
+          gradlePluginPortal()
+      }
+  }
+
+  dependencyResolutionManagement {
+      repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+      repositories {
+          google()
+          mavenCentral()
+          maven { url = uri("https://jitpack.io") }
+      }
+  }
+
+  rootProject.name = "PersianCalendarPro"
+  include(":app")
+
+
+
+
+Page 3 of 35                                       )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ gradle/libs.versions.toml
+
+  [versions]
+  agp = "8.7.2"
+  kotlin = "2.0.21"
+  ksp = "2.0.21-1.0.27"
+  coreKtx = "1.15.0"
+  lifecycle = "2.8.7"
+  activityCompose = "1.9.3"
+  composeBom = "2024.11.00"
+  navigationCompose = "2.8.4"
+  room = "2.6.1"
+  datastore = "1.1.1"
+  workManager = "2.10.0"
+  glance = "1.1.1"
+  serialization = "1.7.3"
+  persianDateTime = "4.2.1"
+  adhan = "1.2.1"
+  junit = "4.13.2"
+
+  [libraries]
+  androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+  androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx",
+  version.ref = "lifecycle" }
+  androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-
+  viewmodel-compose", version.ref = "lifecycle" }
+  androidx-activity-compose = { group = "androidx.activity", name = "activity-compose",
+  version.ref = "activityCompose" }
+  androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref =
+  "composeBom" }
+  androidx-ui = { group = "androidx.compose.ui", name = "ui" }
+  androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+  androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+  androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
+  androidx-material-icons-extended = { group = "androidx.compose.material", name = "material-
+  icons-extended" }
+  androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose",
+  version.ref = "navigationCompose" }
+  androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+  androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+  androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room"
+  }
+  androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences",
+  version.ref = "datastore" }
+  androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref =
+  "workManager" }
+  androidx-glance-appwidget = { group = "androidx.glance", name = "glance-appwidget", version.ref
+  = "glance" }
+  androidx-glance-material3 = { group = "androidx.glance", name = "glance-material3", version.ref
+  = "glance" }
+  kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-
+  json", version.ref = "serialization" }
+  persian-date-time = { group = "com.github.mfathi91", name = "persian-date-time", version.ref =
+  "persianDateTime" }
+  adhan-kotlin = { group = "com.batoulapps.adhan", name = "adhan", version.ref = "adhan" }
+  junit = { group = "junit", name = "junit", version.ref = "junit" }
+
+  [plugins]
+  android-application = { id = "com.android.application", version.ref = "agp" }
+  kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+  kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+  kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref =
+  "kotlin" }
+  ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+
+
+
+Page 4 of 35                                       )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ app/build.gradle.kts
+
+  plugins {
+      alias(libs.plugins.android.application)
+      alias(libs.plugins.kotlin.android)
+      alias(libs.plugins.kotlin.compose)
+      alias(libs.plugins.kotlin.serialization)
+      alias(libs.plugins.ksp)
+  }
+
+  android {
+      namespace = "ir.persiancalendar.pro"
+      compileSdk = 35
+
+       defaultConfig {
+           applicationId = "ir.persiancalendar.pro"
+           minSdk = 26
+           targetSdk = 35
+           versionCode = 1
+           versionName = "1.0.0"
+           testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+       }
+
+      buildTypes {
+          release {
+              isMinifyEnabled = true
+              isShrinkResources = true
+              proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-
+  rules.pro")
+          }
+          debug { isMinifyEnabled = false }
+      }
+
+       compileOptions {
+           sourceCompatibility = JavaVersion.VERSION_17
+           targetCompatibility = JavaVersion.VERSION_17
+       }
+       kotlinOptions { jvmTarget = "17" }
+       buildFeatures { compose = true }
+       packaging { resources { excludes += "/META-INF/{AL2.0,LGPL2.1}" } }
+  }
+
+  dependencies {
+      implementation(libs.androidx.core.ktx)
+      implementation(libs.androidx.lifecycle.runtime.ktx)
+      implementation(libs.androidx.lifecycle.viewmodel.compose)
+      implementation(libs.androidx.activity.compose)
+      implementation(platform(libs.androidx.compose.bom))
+      implementation(libs.androidx.ui)
+      implementation(libs.androidx.ui.graphics)
+      implementation(libs.androidx.ui.tooling.preview)
+      implementation(libs.androidx.material3)
+      implementation(libs.androidx.material.icons.extended)
+      implementation(libs.androidx.navigation.compose)
+      implementation(libs.androidx.room.runtime)
+      implementation(libs.androidx.room.ktx)
+      ksp(libs.androidx.room.compiler)
+      implementation(libs.androidx.datastore.preferences)
+      implementation(libs.androidx.work.runtime.ktx)
+      implementation(libs.androidx.glance.appwidget)
+      implementation(libs.androidx.glance.material3)
+      implementation(libs.kotlinx.serialization.json)
+      implementation(libs.persian.date.time)
+      implementation(libs.adhan.kotlin)
+Page 5 of 35                                        )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ app/src/main/AndroidManifest.xml
+
+  <?xml version="1.0" encoding="utf-8"?>
+  <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+      <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+      <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+      <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+      <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+      <uses-permission android:name="android.permission.VIBRATE" />
+      <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+      <uses-permission android:name="android.permission.READ_CALENDAR" />
+      <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+      <uses-permission android:name="android.permission.INTERNET" />
+
+       <application
+           android:name=".PersianCalendarApp"
+           android:allowBackup="false"
+           android:icon="@mipmap/ic_launcher"
+           android:label="‫"تقویم فارسی‬
+           android:roundIcon="@mipmap/ic_launcher_round"
+           android:supportsRtl="true"
+           android:theme="@android:style/Theme.Material.NoActionBar">
+
+               <activity
+                   android:name=".MainActivity"
+                   android:exported="true"
+                   android:windowSoftInputMode="adjustResize">
+                   <intent-filter>
+                       <action android:name="android.intent.action.MAIN" />
+                       <category android:name="android.intent.category.LAUNCHER" />
+                   </intent-filter>
+               </activity>
+
+               <receiver android:name=".worker.AlarmReceiver" android:exported="false" />
+
+          <receiver android:name=".worker.BootAndTimezoneReceiver" android:exported="false">
+              <intent-filter>
+                  <action android:name="android.intent.action.BOOT_COMPLETED" />
+                  <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                  <action android:name="android.intent.action.TIME_SET" />
+                  <action
+  android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+              </intent-filter>
+          </receiver>
+
+          <receiver
+              android:name=".ui.widget.TodayWidgetReceiver"
+              android:exported="true"
+              android:label="‫>"ویجت تقویم امروز‬
+              <intent-filter>
+                  <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+              </intent-filter>
+              <meta-data android:name="android.appwidget.provider"
+  android:resource="@xml/today_widget_info" />
+          </receiver>
+      </application>
+  </manifest>
+
+
+
+
+Page 6 of 35                                            )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ .github/workflows/build-apk.yml
+
+  name: Build Persian Calendar APK
+
+  on:
+    push:
+      branches: [ "main", "master" ]
+    workflow_dispatch:
+
+  jobs:
+    build:
+      runs-on: ubuntu-latest
+      steps:
+        - name: Checkout repository
+          uses: actions/checkout@v4
+        - name: Set up JDK 17
+          uses: actions/setup-java@v4
+          with:
+            java-version: '17'
+            distribution: 'temurin'
+        - name: Setup Gradle
+          uses: gradle/actions/setup-gradle@v4
+          with:
+            gradle-version: '8.9'
+        - name: Run Unit Tests
+          run: gradle testDebugUnitTest
+        - name: Build Debug APK
+          run: gradle assembleDebug
+        - name: Upload APK Artifact
+          uses: actions/upload-artifact@v4
+          with:
+            name: PersianCalendarPro-APK
+            path: app/build/outputs/apk/debug/app-debug.apk
+
+
+                                                           ‫ آیکون و داده‌های آفالین‬،‫ فایل‌های منابع‬:‫بخش پنجم‬
+ app/src/main/res/values/strings.xml
+
+  <resources>
+      <string name="app_name">‫<تقویم فارسی‬/string>
+      <string name="widget_description">‫ مناسبت روز و وقت شرعی بعدی‬،‫ قمری‬،‫ میالدی‬،‫<نمایش تاریخ شمسی‬/string>
+  </resources>
+
+
+
+ app/src/main/res/xml/today_widget_info.xml
+
+  <?xml version="1.0" encoding="utf-8"?>
+  <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+      android:description="@string/widget_description"
+      android:initialLayout="@layout/glance_default_loading_layout"
+      android:minWidth="180dp"
+      android:minHeight="60dp"
+      android:minResizeWidth="140dp"
+      android:minResizeHeight="50dp"
+      android:resizeMode="horizontal|vertical"
+      android:targetCellWidth="3"
+      android:targetCellHeight="1"
+      android:updatePeriodMillis="1800000"
+      android:widgetCategory="home_screen" />
+
+
+Page 7 of 35                                               )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ app/src/main/res/drawable/ic_launcher_foreground.xml
+
+  <vector xmlns:android="http://schemas.android.com/apk/res/android"
+      android:width="108dp"
+      android:height="108dp"
+      android:viewportWidth="108"
+      android:viewportHeight="108">
+      <path android:fillColor="#006A6A" android:pathData="M0,0h108v108h-108z" />
+      <path android:fillColor="#FFFFFF" android:pathData="M34,32h40c3.3,0 6,2.7 6,6v34c0,3.3
+  -2.7,6 -6,6H34c-3.3,0 -6,-2.7 -6,-6V38C28,34.7 30.7,32 34,32zM34,46v26h40V46H34z" />
+      <path android:fillColor="#F6BE48" android:pathData="M44,54h20v10h-20z" />
+  </vector>
+
+
+
+ app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml (‫و‬
+ ic_launcher_round.xml)
+
+  <?xml version="1.0" encoding="utf-8"?>
+  <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+      <background android:drawable="@drawable/ic_launcher_foreground" />
+      <foreground android:drawable="@drawable/ic_launcher_foreground" />
+  </adaptive-icon>
+
+
+
+
+Page 8 of 35                                       )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ app/src/main/assets/occasions_base.json
+
+  {
+    "version": 140501,
+    "jalali": [
+       { "month": 1, "day": 1, "title": "‫ آغاز سال نو‬/ ‫"جشن نوروز‬, "isHoliday": true, "category": "‫"رسمی‬
+  },
+       { "month": 1, "day": 2, "title": "‫"عید نوروز‬, "isHoliday": true, "category": "‫} "رسمی‬,
+       { "month": 1, "day": 3, "title": "‫"عید نوروز‬, "isHoliday": true, "category": "‫} "رسمی‬,
+       { "month": 1, "day": 4, "title": "‫"عید نوروز‬, "isHoliday": true, "category": "‫} "رسمی‬,
+       { "month": 1, "day": 12, "title": "‫"روز جمهوری اسالمی ایران‬, "isHoliday": true, "category": "‫"رسمی‬
+  },
+       { "month": 1, "day": 13, "title": "‫ روز طبیعت‬/ ‫"جشن سیزده‌به‌در‬, "isHoliday": true, "category":
+  "‫} "رسمی‬,
+       { "month": 1, "day": 25, "title": "‫"روز بزرگداشت عطار نیشابوری‬, "isHoliday": false, "category":
+  "‫} "فرهنگی‬,
+       { "month": 2, "day": 1, "title": "‫"روز بزرگداشت سعدی‬, "isHoliday": false, "category": "‫} "فرهنگی‬,
+       { "month": 2, "day": 10, "title": "‫"روز ملی خلیج فارس‬, "isHoliday": false, "category": "‫} "ملی‬,
+       { "month": 2, "day": 12, "title": "‫"روز معلم‬, "isHoliday": false, "category": "‫} "ملی‬,
+       { "month": 2, "day": 25, "title": "‫"روز بزرگداشت فردوسی و پاسداشت زبان فارسی‬, "isHoliday": false,
+  "category": "‫} "فرهنگی‬,
+       { "month": 2, "day": 28, "title": "‫"روز بزرگداشت حکیم عمر خیام‬, "isHoliday": false, "category":
+  "‫} "فرهنگی‬,
+       { "month": 3, "day": 14, "title": ")‫"رحلت امام خمینی (ره‬, "isHoliday": true, "category": "‫} "رسمی‬,
+       { "month": 3, "day": 15, "title": "‫ خرداد‬۱۵ ‫"قیام خونین‬, "isHoliday": true, "category": "‫} "رسمی‬,
+       { "month": 4, "day": 13, "title": "‫"جشن تیرگان‬, "isHoliday": false, "category": "‫} "باستانی‬,
+       { "month": 5, "day": 7, "title": "‫"جشن امردادگان‬, "isHoliday": false, "category": "‫} "باستانی‬,
+       { "month": 6, "day": 27, "title": "‫ بزرگداشت شهریار‬/ ‫"روز شعر و ادب فارسی‬, "isHoliday": false,
+  "category": "‫} "فرهنگی‬,
+       { "month": 7, "day": 8, "title": "‫"روز بزرگداشت مولوی‬, "isHoliday": false, "category": "‫} "فرهنگی‬,
+       { "month": 7, "day": 16, "title": "‫"جشن مهرگان‬, "isHoliday": false, "category": "‫} "باستانی‬,
+       { "month": 7, "day": 20, "title": "‫"روز بزرگداشت حافظ‬, "isHoliday": false, "category": "‫} "فرهنگی‬,
+       { "month": 9, "day": 16, "title": "‫"روز دانشجو‬, "isHoliday": false, "category": "‫} "ملی‬,
+       { "month": 9, "day": 30, "title": ")‫"شب یلدا (چله‬, "isHoliday": false, "category": "‫} "باستانی‬,
+       { "month": 11, "day": 22, "title": "‫"پیروزی انقالب اسالمی‬, "isHoliday": true, "category": "‫} "رسمی‬,
+       { "month": 12, "day": 5, "title": "‫ روز مهندس‬/ ‫"روز بزرگداشت خواجه نصیرالدین طوسی‬, "isHoliday": false,
+  "category": "‫} "فرهنگی‬,
+       { "month": 12, "day": 29, "title": "‫"روز ملی شدن صنعت نفت ایران‬, "isHoliday": true, "category":
+  "‫} "رسمی‬
+    ],
+    "hijri": [
+       { "month": 1, "day": 9, "title": "‫"تاسوعای حسینی‬, "isHoliday": true, "category": "‫} "مذهبی‬,
+       { "month": 1, "day": 10, "title": "‫"عاشورای حسینی‬, "isHoliday": true, "category": "‫} "مذهبی‬,
+       { "month": 2, "day": 20, "title": "‫"اربعین حسینی‬, "isHoliday": true, "category": "‫} "مذهبی‬,
+       { "month": 2, "day": 28, "title": ")‫"رحلت حضرت رسول اکرم (ص) و شهادت امام حسن مجتبی (ع‬, "isHoliday":
+  true, "category": "‫} "مذهبی‬,
+       { "month": 2, "day": 30, "title": ")‫"شهادت امام رضا (ع‬, "isHoliday": true, "category": "‫} "مذهبی‬,
+       { "month": 3, "day": 8, "title": ")‫"شهادت امام حسن عسکری (ع‬, "isHoliday": true, "category":
+  "‫} "مذهبی‬,
+       { "month": 3, "day": 17, "title": ")‫"میالد حضرت رسول اکرم (ص) و امام جعفر صادق (ع‬, "isHoliday":
+  true, "category": "‫} "مذهبی‬,
+       { "month": 6, "day": 3, "title": ")‫"شهادت حضرت فاطمه زهرا (س‬, "isHoliday": true, "category":
+  "‫} "مذهبی‬,
+       { "month": 7, "day": 13, "title": "‫"والدت امام علی (ع) و روز پدر‬, "isHoliday": true, "category":
+  "‫} "مذهبی‬,
+       { "month": 7, "day": 27, "title": ")‫"مبعث حضرت رسول اکرم (ص‬, "isHoliday": true, "category":
+  "‫} "مذهبی‬,
+       { "month": 8, "day": 15, "title": ")‫"والدت حضرت قائم (عج‬, "isHoliday": true, "category": "‫"مذهبی‬
+  },
+       { "month": 9, "day": 21, "title": ")‫"شهادت حضرت علی (ع‬, "isHoliday": true, "category": "‫"مذهبی‬
+  },
+       { "month": 10, "day": 1, "title": "‫"عید سعید فطر‬, "isHoliday": true, "category": "‫} "مذهبی‬,
+       { "month": 10, "day": 2, "title": "‫"تعطیالت عید سعید فطر‬, "isHoliday": true, "category": "‫} "مذهبی‬,
+       { "month": 10, "day": 25, "title": ")‫"شهادت امام جعفر صادق (ع‬, "isHoliday": true, "category":
+Page 9 of 35                                             )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ app/src/main/assets/iran_cities.json
+
+  [
+      { "name": "‫"تهران‬, "province": "‫"تهران‬, "lat": 35.6892, "lon": 51.3890 },
+      { "name": "‫"مشهد‬, "province": "‫"خراسان رضوی‬, "lat": 36.2605, "lon": 59.6168 },
+      { "name": "‫"اصفهان‬, "province": "‫"اصفهان‬, "lat": 32.6546, "lon": 51.6680 },
+      { "name": "‫"شیراز‬, "province": "‫"فارس‬, "lat": 29.5918, "lon": 52.5837 },
+      { "name": "‫"تبریز‬, "province": "‫"آذربایجان شرقی‬, "lat": 38.0962, "lon": 46.2738 },
+      { "name": "‫"کرج‬, "province": "‫"البرز‬, "lat": 35.8400, "lon": 50.9391 },
+      { "name": "‫"قم‬, "province": "‫"قم‬, "lat": 34.6416, "lon": 50.8746 },
+      { "name": "‫"اهواز‬, "province": "‫"خوزستان‬, "lat": 31.3183, "lon": 48.6706 },
+      { "name": "‫"کرمانشاه‬, "province": "‫"کرمانشاه‬, "lat": 34.3142, "lon": 47.0650 },
+      { "name": "‫"ارومیه‬, "province": "‫"آذربایجان غربی‬, "lat": 37.5527, "lon": 45.0761 },
+      { "name": "‫"رشت‬, "province": "‫"گیالن‬, "lat": 37.2808, "lon": 49.5832 },
+      { "name": "‫"زاهدان‬, "province": "‫"سیستان و بلوچستان‬, "lat": 29.4963, "lon": 60.8629 },
+      { "name": "‫"همدان‬, "province": "‫"همدان‬, "lat": 34.7989, "lon": 48.5150 },
+      { "name": "‫"کرمان‬, "province": "‫"کرمان‬, "lat": 30.2839, "lon": 57.0834 },
+      { "name": "‫"یزد‬, "province": "‫"یزد‬, "lat": 31.8974, "lon": 54.3569 },
+      { "name": "‫"اردبیل‬, "province": "‫"اردبیل‬, "lat": 38.2498, "lon": 48.2933 },
+        { "name": "‫"بندرعباس‬, "province": "‫"هرمزگان‬, "lat": 27.1865, "lon": 56.2808 },
+      { "name": "‫"اراک‬, "province": "‫"مرکزی‬, "lat": 34.0954, "lon": 49.7013 },
+      { "name": "‫"زنجان‬, "province": "‫"زنجان‬, "lat": 36.6736, "lon": 48.4787 },
+      { "name": "‫"سنندج‬, "province": "‫"کردستان‬, "lat": 35.3219, "lon": 46.9862 },
+      { "name": "‫"قزوین‬, "province": "‫"قزوین‬, "lat": 36.2688, "lon": 50.0041 },
+      { "name": "‫"خرم‌آباد‬, "province": "‫"لرستان‬, "lat": 33.4878, "lon": 48.3558 },
+      { "name": "‫"گرگان‬, "province": "‫"گلستان‬, "lat": 36.8427, "lon": 54.4439 },
+      { "name": "‫"ساری‬, "province": "‫"مازندران‬, "lat": 36.5633, "lon": 53.0601 },
+      { "name": "‫"بوشهر‬, "province": "‫"بوشهر‬, "lat": 28.9234, "lon": 50.8203 },
+      { "name": "‫"بیرجند‬, "province": "‫"خراسان جنوبی‬, "lat": 32.8663, "lon": 59.2211 },
+      { "name": "‫"بجنورد‬, "province": "‫"خراسان شمالی‬, "lat": 37.4747, "lon": 57.3290 },
+      { "name": "‫"شهرکرد‬, "province": "‫"چهارمحال و بختیاری‬, "lat": 32.3256, "lon": 50.8644 },
+      { "name": "‫"سمنان‬, "province": "‫"سمنان‬, "lat": 35.5769, "lon": 53.3920 },
+      { "name": "‫"یاسوج‬, "province": "‫"کهگیلویه و بویراحمد‬, "lat": 30.6682, "lon": 51.5880 },
+      { "name": "‫"ایالم‬, "province": "‫"ایالم‬, "lat": 33.6374, "lon": 46.4227 },
+      { "name": "‫"کاشان‬, "province": "‫"اصفهان‬, "lat": 33.9850, "lon": 51.4100 },
+      { "name": "‫"نیشابور‬, "province": "‫"خراسان رضوی‬, "lat": 36.2133, "lon": 58.7958 },
+      { "name": "‫"آبادان‬, "province": "‫"خوزستان‬, "lat": 30.3392, "lon": 48.3043 },
+      { "name": "‫"چابهار‬, "province": "‫"سیستان و بلوچستان‬, "lat": 25.2919, "lon": 60.6430 },
+      { "name": "‫"کیش‬, "province": "‫"هرمزگان‬, "lat": 26.5578, "lon": 53.9801 },
+      { "name": "‫"قشم‬, "province": "‫"هرمزگان‬, "lat": 26.9581, "lon": 56.2719 }
+  ]
+
+
+
+
+Page 10 of 35                                            )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+                                                                   ‫ الیه داده و مدل‌های تنظیمات‬:‫بخش ششم‬
+ data/local/entity/CalendarEntities.kt
+
+  package ir.persiancalendar.pro.data.local.entity
+
+  import androidx.room.Embedded
+  import androidx.room.Entity
+  import androidx.room.ForeignKey
+  import androidx.room.Index
+  import androidx.room.PrimaryKey
+  import androidx.room.Relation
+  import kotlinx.serialization.Serializable
+  import java.util.UUID
+
+  @Serializable
+  @Entity(tableName = "calendar_sources")
+  data class CalendarSourceEntity(
+      @PrimaryKey val id: String = UUID.randomUUID().toString(),
+      val name: String,
+      val type: String,
+      val accountRef: String? = null,
+      val syncEnabled: Boolean = true,
+      val color: Int = 0xFF006A6A.toInt()
+  )
+
+  @Serializable
+  @Entity(
+      tableName = "events",
+      indices = [
+          Index(value = ["startInstant"]),
+          Index(value = ["endInstant"]),
+          Index(value = ["localStartDate"]),
+          Index(value = ["sourceCalendarId"]),
+          Index(value = ["parentSeriesId"])
+      ]
+  )
+  data class EventEntity(
+      @PrimaryKey val id: String = UUID.randomUUID().toString(),
+      val title: String,
+      val description: String? = null,
+      val startInstant: Long,
+      val endInstant: Long,
+      val allDay: Boolean = false,
+      val localStartDate: String,
+      val localEndDate: String,
+      val zoneId: String = "Asia/Tehran",
+      val recurrenceRule: String? = null,
+      val parentSeriesId: String? = null,
+      val originalOccurrenceDate: String? = null,
+      val isCancelledException: Boolean = false,
+      val categoryId: String? = "general",
+      val color: Int = 0xFF006A6A.toInt(),
+      val priority: Int = 0,
+      val location: String? = null,
+      val attachmentUri: String? = null,
+      val link: String? = null,
+      val sourceCalendarId: String = LOCAL_DEFAULT_SOURCE_ID,
+      val externalEventId: String? = null,
+      val syncStatus: Int = 0,
+      val createdAt: Long = System.currentTimeMillis(),
+      val updatedAt: Long = System.currentTimeMillis()
+  ) {
+      companion object {
+Page 11 of 35                                        )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ data/local/dao/CalendarDaos.kt
+
+  package ir.persiancalendar.pro.data.local.dao
+
+  import androidx.room.Dao
+  import androidx.room.Delete
+  import androidx.room.Insert
+  import androidx.room.OnConflictStrategy
+  import androidx.room.Query
+  import androidx.room.Transaction
+  import ir.persiancalendar.pro.data.local.entity.CalendarSourceEntity
+  import ir.persiancalendar.pro.data.local.entity.EventEntity
+  import ir.persiancalendar.pro.data.local.entity.EventWithReminders
+  import ir.persiancalendar.pro.data.local.entity.ReminderEntity
+  import ir.persiancalendar.pro.data.local.entity.SavedFilterEntity
+  import ir.persiancalendar.pro.data.local.entity.TaskEntity
+  import ir.persiancalendar.pro.data.local.entity.TaskWithSubtasks
+  import kotlinx.coroutines.flow.Flow
+
+  @Dao
+  interface EventDao {
+      @Transaction
+      @Query("SELECT * FROM events ORDER BY startInstant ASC")
+      fun observeAllEventsWithReminders(): Flow<List<EventWithReminders>>
+
+       @Transaction
+       @Query("""
+           SELECT * FROM events
+           WHERE (startInstant <= :rangeEnd AND endInstant >= :rangeStart)
+              OR (localStartDate <= :endDateIso AND localEndDate >= :startDateIso)
+              OR recurrenceRule IS NOT NULL
+           ORDER BY startInstant ASC
+       """)
+       fun observeEventsInRange(
+           rangeStart: Long, rangeEnd: Long, startDateIso: String, endDateIso: String
+       ): Flow<List<EventWithReminders>>
+
+       @Transaction
+       @Query("SELECT * FROM events WHERE id = :eventId")
+       suspend fun getEventWithRemindersById(eventId: String): EventWithReminders?
+
+      @Query("""
+          SELECT * FROM events
+          WHERE (:query = '' OR title LIKE '%' || :query || '%' OR description LIKE '%' || :query
+  || '%' OR location LIKE '%' || :query || '%')
+            AND (:categoryId IS NULL OR categoryId = :categoryId)
+            AND (:fromInstant IS NULL OR endInstant >= :fromInstant)
+            AND (:toInstant IS NULL OR startInstant <= :toInstant)
+          ORDER BY startInstant ASC
+      """)
+      fun searchEvents(
+          query: String, categoryId: String?, fromInstant: Long?, toInstant: Long?
+      ): Flow<List<EventEntity>>
+
+       @Insert(onConflict = OnConflictStrategy.REPLACE)
+       suspend fun upsertEvent(event: EventEntity)
+
+       @Insert(onConflict = OnConflictStrategy.REPLACE)
+       suspend fun insertReminders(reminders: List<ReminderEntity>)
+
+       @Query("DELETE FROM reminders WHERE eventId = :eventId")
+       suspend fun deleteRemindersForEvent(eventId: String)
+
+       @Transaction
+Page 12 of 35                                       )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ data/local/AppDatabase.kt
+
+  package ir.persiancalendar.pro.data.local
+
+  import android.content.Context
+  import androidx.room.Database
+  import androidx.room.Room
+  import androidx.room.RoomDatabase
+  import androidx.sqlite.db.SupportSQLiteDatabase
+  import ir.persiancalendar.pro.data.local.dao.CalendarSourceDao
+  import ir.persiancalendar.pro.data.local.dao.EventDao
+  import ir.persiancalendar.pro.data.local.dao.SavedFilterDao
+  import ir.persiancalendar.pro.data.local.dao.TaskDao
+  import ir.persiancalendar.pro.data.local.entity.CalendarSourceEntity
+  import ir.persiancalendar.pro.data.local.entity.EventEntity
+  import ir.persiancalendar.pro.data.local.entity.ReminderEntity
+  import ir.persiancalendar.pro.data.local.entity.SavedFilterEntity
+  import ir.persiancalendar.pro.data.local.entity.TaskEntity
+  import kotlinx.coroutines.CoroutineScope
+  import kotlinx.coroutines.Dispatchers
+  import kotlinx.coroutines.launch
+
+  @Database(
+      entities = [
+          EventEntity::class, ReminderEntity::class, TaskEntity::class,
+          CalendarSourceEntity::class, SavedFilterEntity::class
+      ],
+      version = 1,
+      exportSchema = false
+  )
+  abstract class AppDatabase : RoomDatabase() {
+      abstract fun eventDao(): EventDao
+      abstract fun taskDao(): TaskDao
+      abstract fun calendarSourceDao(): CalendarSourceDao
+      abstract fun savedFilterDao(): SavedFilterDao
+
+       companion object {
+           @Volatile private var INSTANCE: AppDatabase? = null
+
+            fun getInstance(context: Context): AppDatabase {
+                return INSTANCE ?: synchronized(this) {
+                    val instance = Room.databaseBuilder(
+                        context.applicationContext,
+                        AppDatabase::class.java,
+                        "persian_calendar_pro.db"
+                    ).addCallback(object : Callback() {
+                        override fun onCreate(db: SupportSQLiteDatabase) {
+                            super.onCreate(db)
+                            CoroutineScope(Dispatchers.IO).launch {
+                                getInstance(context).calendarSourceDao().upsertSource(
+                                    CalendarSourceEntity(
+                                        id = EventEntity.LOCAL_DEFAULT_SOURCE_ID,
+                                        name = "‫"تقویم شخصی‬,
+                                        type = "LOCAL",
+                                        syncEnabled = true,
+                                        color = 0xFF006A6A.toInt()
+                                    )
+                                )
+                            }
+                        }
+                    }).build()
+                    INSTANCE = instance
+                    instance
+                }
+Page 13 of 35                                        )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ data/model/SettingsModels.kt
+
+  package ir.persiancalendar.pro.data.model
+
+  import kotlinx.serialization.Serializable
+
+  enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+  enum class ThemePalette(val displayName: String, val primaryHex: Long) {
+      TURQUOISE("0 ,"‫فیروزه‌ای ایرانی‬xFF006A6A),
+      EMERALD("0 ,"‫سبز زمردی‬xFF146C2E),
+      NAVY("0 ,"‫سرمه‌ای کالسیک‬xFF1B518A),
+      LAVENDER("0 ,"‫بنفش یاسی‬xFF6750A4),
+      TERRACOTTA("0 ,"‫نارنجی سفالی‬xFF9A4522)
+  }
+
+  enum class HijriMode(val displayName: String) {
+      UMM_AL_QURA(")‫)"تقویم قمری استاندارد (ام‌القری‬,
+      ASTRONOMICAL("‫)"محاسبه نجومی‬
+  }
+
+  enum class PrayerCalculationMethod(val displayName: String) {
+      TEHRAN("‫)"مؤسسه ژئوفیزیک دانشگاه تهران‬,
+      JAFARI(")‫)"مؤسسه لیوا قم (جعفری‬,
+      MWL("‫)"رابطه العالم االسالمی‬,
+      ISNA("‫)"انجمن اسالمی آمریکای شمالی‬,
+      UMM_AL_QURA("‫)"ام‌القری مکه‬,
+      EGYPTIAN("‫)"اداره کل اوقاف مصر‬,
+      CUSTOM("‫)"تنظیم دستی زوایا‬
+  }
+
+  enum class MadhabType(val displayName: String) {
+      SHAFI(")‫ جعفری‬/ ‫)"استاندارد (شافعی‬,
+      HANAFI(")‫)"حنفی (تأخیر عصر‬
+  }
+
+  @Serializable
+  data class UserSettings(
+      val usePersianDigits: Boolean = true,
+      val themeMode: ThemeMode = ThemeMode.SYSTEM,
+      val themePalette: ThemePalette = ThemePalette.TURQUOISE,
+      val firstDayOfWeekIso: Int = 6,
+      val hijriMode: HijriMode = HijriMode.UMM_AL_QURA,
+      val hijriOffsetDays: Int = 0,
+      val showGregorian: Boolean = true,
+      val showHijri: Boolean = true,
+      val deviceCalendarSyncEnabled: Boolean = false
+  )
+
+  @Serializable
+  data class PrayerSettings(
+      val latitude: Double = 35.6892,
+      val longitude: Double = 51.3890,
+      val cityName: String = "‫"تهران‬,
+      val useGpsLocation: Boolean = false,
+      val method: PrayerCalculationMethod = PrayerCalculationMethod.TEHRAN,
+      val madhab: MadhabType = MadhabType.SHAFI,
+      val customFajrAngle: Double = 17.7,
+      val customMaghribAngle: Double = 4.5,
+      val customIshaAngle: Double = 14.0,
+      val fajrOffsetMin: Int = 0,
+      val sunriseOffsetMin: Int = 0,
+      val dhuhrOffsetMin: Int = 0,
+      val asrOffsetMin: Int = 0,
+Page 14 of 35                                           )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+                                                      ‫ تکرار رویدادها و اوقات شرعی‬،‫ هسته تقویم سه‌گانه‬:‫بخش هفتم‬
+ core/calendar/TripleCalendarEngine.kt
+
+  package ir.persiancalendar.pro.core.calendar
+
+  import com.github.mfathi91.time.PersianDate
+  import ir.persiancalendar.pro.data.model.HijriMode
+  import ir.persiancalendar.pro.data.model.UserSettings
+  import java.time.DayOfWeek
+  import java.time.LocalDate
+  import java.time.chrono.HijrahDate
+  import java.time.temporal.ChronoField
+
+  data class SimpleDateParts(val year: Int, val month: Int, val day: Int, val monthName: String) {
+      fun formatNumeric(usePersianDigits: Boolean): String =
+          TripleCalendarEngine.formatDigits("%04d/%02d/%02d".format(year, month, day),
+  usePersianDigits)
+
+       fun formatReadable(usePersianDigits: Boolean): String =
+           TripleCalendarEngine.formatDigits("$day $monthName $year", usePersianDigits)
+  }
+
+  data class TripleDateInfo(
+      val gregorianDate: LocalDate,
+      val jalali: SimpleDateParts,
+      val gregorian: SimpleDateParts,
+      val hijri: SimpleDateParts,
+      val dayOfWeek: DayOfWeek,
+      val dayOfWeekPersian: String,
+      val isFriday: Boolean,
+      val isJalaliLeapYear: Boolean
+  )
+
+  data class CalendarGridCell(
+      val dateInfo: TripleDateInfo?,
+      val isCurrentMonth: Boolean,
+      val isToday: Boolean
+  )
+
+  object TripleCalendarEngine {
+      private val persianMonths = listOf(
+          "‫ "شهریور‬,"‫ "مرداد‬,"‫ "تیر‬,"‫ "خرداد‬,"‫ "اردیبهشت‬,"‫"فروردین‬,
+          "‫ "اسفند‬,"‫ "بهمن‬,"‫ "دی‬,"‫ "آذر‬,"‫ "آبان‬,"‫"مهر‬
+      )
+      private val gregorianMonthsPersian = listOf(
+          "‫ "ژوئن‬,"‫ "مه‬,"‫ "آوریل‬,"‫ "مارس‬,"‫ "فوریه‬,"‫"ژانویه‬,
+          "‫ "دسامبر‬,"‫ "نوامبر‬,"‫ "اکتبر‬,"‫ "سپتامبر‬,"‫ "اوت‬,"‫"ژوئیه‬
+      )
+      private val hijriMonths = listOf(
+          "‫ "جمادی‌الثانی‬,"‫ "جمادی‌االول‬,"‫ "ربیع‌الثانی‬,"‫ "ربیع‌االول‬,"‫ "صفر‬,"‫"محرم‬,
+          "‫ "ذی‌الحجه‬,"‫ "ذی‌القعده‬,"‫ "شوال‬,"‫ "رمضان‬,"‫ "شعبان‬,"‫"رجب‬
+      )
+
+      fun fromGregorian(gregorianDate: LocalDate, settings: UserSettings = UserSettings()):
+  TripleDateInfo {
+          val persianDate = PersianDate.fromGregorian(gregorianDate)
+          val hijriParts = computeHijriParts(gregorianDate, settings.hijriMode,
+  settings.hijriOffsetDays)
+
+          return TripleDateInfo(
+              gregorianDate = gregorianDate,
+              jalali = SimpleDateParts(persianDate.year, persianDate.monthValue,
+  persianDate dayOfMonth jalaliMonthName(persianDate monthValue))
+Page 15 of 35                                                        )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ core/calendar/RecurrenceEngine.kt
+
+  package ir.persiancalendar.pro.core.calendar
+
+  import ir.persiancalendar.pro.data.local.entity.EventEntity
+  import ir.persiancalendar.pro.data.local.entity.EventWithReminders
+  import ir.persiancalendar.pro.data.local.entity.ReminderEntity
+  import java.time.DayOfWeek
+  import java.time.Duration
+  import java.time.Instant
+  import java.time.LocalDate
+  import java.time.ZoneId
+  import java.time.ZonedDateTime
+  import java.time.temporal.ChronoUnit
+
+  enum class RecurrenceFrequency { NONE, DAILY, WEEKLY, MONTHLY, YEARLY }
+
+  data class ParsedRecurrenceRule(
+      val frequency: RecurrenceFrequency = RecurrenceFrequency.NONE,
+      val interval: Int = 1,
+      val count: Int? = null,
+      val untilDate: LocalDate? = null,
+      val byDays: Set<DayOfWeek> = emptySet()
+  ) {
+      fun toRuleString(): String? {
+          if (frequency == RecurrenceFrequency.NONE) return null
+          val parts = mutableListOf("FREQ=${frequency.name}")
+          if (interval > 1) parts.add("INTERVAL=$interval")
+          if (count != null && count > 0) parts.add("COUNT=$count")
+          if (untilDate != null) parts.add("UNTIL=$untilDate")
+          if (byDays.isNotEmpty()) parts.add("BYDAY=${byDays.joinToString(",") {
+  dayOfWeekToCode(it) }}")
+          return parts.joinToString(";")
+      }
+
+       companion object {
+           fun parse(ruleString: String?): ParsedRecurrenceRule {
+               if (ruleString.isNullOrBlank()) return ParsedRecurrenceRule()
+               var freq = RecurrenceFrequency.NONE
+               var interval = 1
+               var count: Int? = null
+               var until: LocalDate? = null
+               val days = mutableSetOf<DayOfWeek>()
+
+              ruleString.split(";").forEach { token ->
+                  val kv = token.split("=", limit = 2)
+                  if (kv.size == 2) {
+                      when (kv[0].uppercase()) {
+                          "FREQ" -> freq = runCatching {
+  RecurrenceFrequency.valueOf(kv[1].uppercase()) }.getOrDefault(RecurrenceFrequency.NONE)
+                          "INTERVAL" -> interval = kv[1].toIntOrNull()?.coerceAtLeast(1) ?: 1
+                          "COUNT" -> count = kv[1].toIntOrNull()?.coerceAtLeast(1)
+                          "UNTIL" -> until = runCatching { LocalDate.parse(kv[1]) }.getOrNull()
+                          "BYDAY" -> kv[1].split(",").forEach { code ->
+  codeToDayOfWeek(code.trim().uppercase())?.let { days.add(it) } }
+                      }
+                  }
+              }
+              return ParsedRecurrenceRule(freq, interval, count, until, days)
+          }
+
+            private fun dayOfWeekToCode(day: DayOfWeek): String = when (day) {
+                DayOfWeek.SATURDAY -> "SA"; DayOfWeek.SUNDAY -> "SU"; DayOfWeek.MONDAY -> "MO"
+                DayOfWeek.TUESDAY -> "TU"; DayOfWeek.WEDNESDAY -> "WE"; DayOfWeek.THURSDAY -> "TH";
+Page 16 of 35                                        )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ core/prayer/PrayerTimesEngine.kt
+
+  package ir.persiancalendar.pro.core.prayer
+
+  import com.batoulapps.adhan.CalculationMethod
+  import com.batoulapps.adhan.CalculationParameters
+  import com.batoulapps.adhan.Coordinates
+  import com.batoulapps.adhan.Madhab
+  import com.batoulapps.adhan.PrayerTimes
+  import com.batoulapps.adhan.data.DateComponents
+  import ir.persiancalendar.pro.core.calendar.TripleCalendarEngine
+  import ir.persiancalendar.pro.data.model.MadhabType
+  import ir.persiancalendar.pro.data.model.PrayerCalculationMethod
+  import ir.persiancalendar.pro.data.model.PrayerSettings
+  import ir.persiancalendar.pro.worker.ReminderScheduler
+  import java.time.Instant
+  import java.time.LocalDate
+  import java.time.ZoneId
+  import java.time.format.DateTimeFormatter
+  import kotlin.math.cos
+
+  enum class PrayerType(val key: String, val persianTitle: String, val hasAdhanByDefault: Boolean)
+  {
+      FAJR("FAJR", "‫"اذان صبح‬, true),
+      SUNRISE("SUNRISE", "‫"طلوع آفتاب‬, false),
+      DHUHR("DHUHR", "‫"اذان ظهر‬, true),
+      ASR("ASR", "‫"اذان عصر‬, false),
+      SUNSET("SUNSET", "‫"غروب آفتاب‬, false),
+      MAGHRIB("MAGHRIB", "‫"اذان مغرب‬, true),
+      ISHA("ISHA", "‫"اذان عشاء‬, false)
+  }
+
+  data class PrayerTimeItem(val type: PrayerType, val epochMillis: Long, val formattedTime:
+  String)
+
+  data class DailyPrayerTimes(
+      val date: LocalDate, val cityName: String, val methodName: String,
+      val items: List<PrayerTimeItem>, val nextPrayer: PrayerTimeItem?, val remainingToNextMillis:
+  Long?
+  )
+
+  object PrayerTimesEngine {
+      private val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+      fun calculateForDate(
+          date: LocalDate, settings: PrayerSettings, usePersianDigits: Boolean = true,
+          zoneId: ZoneId = ZoneId.systemDefault(), nowMillis: Long = System.currentTimeMillis()
+      ): DailyPrayerTimes {
+          val coordinates = Coordinates(settings.latitude, settings.longitude)
+          val dateComponents = DateComponents(date.year, date.monthValue, date.dayOfMonth)
+          val params = buildParameters(settings)
+          val prayerTimes = PrayerTimes(coordinates, dateComponents, params)
+          val sunsetMillis = PrayerTimes(coordinates, dateComponents,
+  CalculationMethod.MUSLIM_WORLD_LEAGUE.getParameters()).maghrib.time
+
+          fun formatEpoch(millis: Long): String {
+              val raw =
+  Instant.ofEpochMilli(millis).atZone(zoneId).toLocalTime().format(timeFormatter)
+              return TripleCalendarEngine.formatDigits(raw, usePersianDigits)
+          }
+
+          val items = listOf(
+              PrayerTimeItem(PrayerType.FAJR, prayerTimes.fajr.time,
+  formatEpoch(prayerTimes.fajr.time)),
+Page 17 of 35                                      )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ core/prayer/QiblaCompassSensor.kt
+
+  package ir.persiancalendar.pro.core.prayer
+
+  import android.content.Context
+  import android.hardware.Sensor
+  import android.hardware.SensorEvent
+  import android.hardware.SensorEventListener
+  import android.hardware.SensorManager
+  import com.batoulapps.adhan.Coordinates
+  import com.batoulapps.adhan.Qibla
+  import kotlinx.coroutines.channels.awaitClose
+  import kotlinx.coroutines.flow.Flow
+  import kotlinx.coroutines.flow.callbackFlow
+
+  enum class CompassSensorStatus { OK, LOW_ACCURACY_NEEDS_CALIBRATION, SENSOR_UNAVAILABLE }
+
+  data class QiblaCompassState(
+      val qiblaBearingFromNorth: Float, val deviceAzimuth: Float,
+      val relativeQiblaAngle: Float, val sensorStatus: CompassSensorStatus
+  )
+
+  object QiblaCompassSensor {
+      fun calculateQiblaBearing(latitude: Double, longitude: Double): Float =
+          Qibla(Coordinates(latitude, longitude)).direction.toFloat()
+
+      fun observeCompass(context: Context, latitude: Double, longitude: Double):
+  Flow<QiblaCompassState> = callbackFlow {
+          val qiblaBearing = calculateQiblaBearing(latitude, longitude)
+          val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+          val accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+          val magnetometer = sensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD)
+
+          if (accelerometer == null || magnetometer == null) {
+              trySend(QiblaCompassState(qiblaBearing, 0f, qiblaBearing,
+  CompassSensorStatus.SENSOR_UNAVAILABLE))
+              close(); return@callbackFlow
+          }
+
+            val gravity = FloatArray(3); val geomagnetic = FloatArray(3)
+            var hasGravity = false; var hasMagnetic = false
+            var currentStatus = CompassSensorStatus.OK
+
+          val listener = object : SensorEventListener {
+              override fun onSensorChanged(event: SensorEvent) {
+                  val alpha = 0.85f
+                  when (event.sensor.type) {
+                      Sensor.TYPE_ACCELEROMETER -> {
+                          for (i in 0..2) gravity[i] = alpha * gravity[i] + (1 - alpha) *
+  event.values[i]
+                          hasGravity = true
+                      }
+                      Sensor.TYPE_MAGNETIC_FIELD -> {
+                          for (i in 0..2) geomagnetic[i] = alpha * geomagnetic[i] + (1 - alpha) *
+  event.values[i]
+                          hasMagnetic = true
+                      }
+                  }
+                  if (hasGravity && hasMagnetic) {
+                      val r = FloatArray(9); val iMat = FloatArray(9)
+                      if (SensorManager.getRotationMatrix(r, iMat, gravity, geomagnetic)) {
+                          val orientation = FloatArray(3)
+                          SensorManager.getOrientation(r, orientation)
+                          val azimuth = ((Math.toDegrees(orientation[0].toDouble()) + 360.0) %
+Page 18 of 35                                        )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+                                   ‫ همگام‌سازی و زمان‌بندی آالرم‌ها‬،‫ بکاپ‌گیری‬،‫ مخازن داده‬:‫بخش هشتم‬
+ data/repository/SettingsRepository.kt
+
+  package ir.persiancalendar.pro.data.repository
+
+  import android.content.Context
+  import androidx.datastore.core.DataStore
+  import androidx.datastore.preferences.core.Preferences
+  import androidx.datastore.preferences.core.edit
+  import androidx.datastore.preferences.core.stringPreferencesKey
+  import androidx.datastore.preferences.preferencesDataStore
+  import ir.persiancalendar.pro.data.model.PrayerSettings
+  import ir.persiancalendar.pro.data.model.UserSettings
+  import kotlinx.coroutines.flow.Flow
+  import kotlinx.coroutines.flow.first
+  import kotlinx.coroutines.flow.map
+  import kotlinx.serialization.encodeToString
+  import kotlinx.serialization.json.Json
+
+  private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name =
+  "persian_calendar_pro_settings")
+
+  class SettingsRepository(private val context: Context) {
+      private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+      private object Keys {
+          val USER_SETTINGS = stringPreferencesKey("user_settings_json")
+          val PRAYER_SETTINGS = stringPreferencesKey("prayer_settings_json")
+          val REMOTE_OCCASIONS_URL = stringPreferencesKey("remote_occasions_url")
+      }
+
+      val userSettingsFlow: Flow<UserSettings> = context.settingsDataStore.data.map { prefs ->
+          prefs[Keys.USER_SETTINGS]?.let { runCatching { json.decodeFromString<UserSettings>(it)
+  }.getOrNull() } ?: UserSettings()
+      }
+      val prayerSettingsFlow: Flow<PrayerSettings> = context.settingsDataStore.data.map { prefs ->
+          prefs[Keys.PRAYER_SETTINGS]?.let { runCatching { json.decodeFromString<PrayerSettings>
+  (it) }.getOrNull() } ?: PrayerSettings()
+      }
+      val remoteOccasionsUrlFlow: Flow<String> = context.settingsDataStore.data.map {
+  it[Keys.REMOTE_OCCASIONS_URL].orEmpty() }
+
+       suspend fun getUserSettings(): UserSettings = userSettingsFlow.first()
+       suspend fun getPrayerSettings(): PrayerSettings = prayerSettingsFlow.first()
+
+      suspend fun updateUserSettings(transform: (UserSettings) -> UserSettings) {
+          context.settingsDataStore.edit { prefs ->
+              val current = prefs[Keys.USER_SETTINGS]?.let { runCatching {
+  json.decodeFromString<UserSettings>(it) }.getOrNull() } ?: UserSettings()
+              prefs[Keys.USER_SETTINGS] = json.encodeToString(transform(current))
+          }
+      }
+
+      suspend fun updatePrayerSettings(transform: (PrayerSettings) -> PrayerSettings) {
+          context.settingsDataStore.edit { prefs ->
+              val current = prefs[Keys.PRAYER_SETTINGS]?.let { runCatching {
+  json.decodeFromString<PrayerSettings>(it) }.getOrNull() } ?: PrayerSettings()
+              prefs[Keys.PRAYER_SETTINGS] = json.encodeToString(transform(current))
+          }
+      }
+
+       suspend fun setRemoteOccasionsUrl(url: String) {
+           context.settingsDataStore.edit { it[Keys.REMOTE_OCCASIONS_URL] = url.trim() }
+       }
+  }
+
+
+Page 19 of 35                                       )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ data/repository/OccasionsRepository.kt
+
+  package ir.persiancalendar.pro.data.repository
+
+  import android.content.Context
+  import ir.persiancalendar.pro.core.calendar.TripleDateInfo
+  import kotlinx.coroutines.Dispatchers
+  import kotlinx.coroutines.withContext
+  import kotlinx.serialization.Serializable
+  import kotlinx.serialization.json.Json
+  import java.io.File
+  import java.net.HttpURLConnection
+  import java.net.URL
+
+  @Serializable
+  data class OccasionRuleItem(val month: Int, val day: Int, val title: String, val isHoliday:
+  Boolean = false, val category: String = "‫)"عمومی‬
+
+  @Serializable
+  data class OccasionsDatabasePayload(
+      val version: Int = 1,
+      val jalali: List<OccasionRuleItem> = emptyList(),
+      val hijri: List<OccasionRuleItem> = emptyList(),
+      val gregorian: List<OccasionRuleItem> = emptyList()
+  )
+
+  data class ResolvedOccasion(val title: String, val isHoliday: Boolean, val category: String, val
+  calendarType: String)
+
+  class OccasionsRepository(private val context: Context) {
+      private val jsonParser = Json { ignoreUnknownKeys = true; isLenient = true }
+      private val cachedFile: File get() = File(context.filesDir, "occasions_cached.json")
+      @Volatile private var inMemoryPayload: OccasionsDatabasePayload? = null
+
+      fun getPayload(): OccasionsDatabasePayload {
+          inMemoryPayload?.let { return it }
+          val loaded = runCatching {
+              if (cachedFile.exists()) jsonParser.decodeFromString<OccasionsDatabasePayload>
+  (cachedFile.readText())
+              else jsonParser.decodeFromString<OccasionsDatabasePayload>
+  (context.assets.open("occasions_base.json").bufferedReader().use { it.readText() })
+          }.getOrElse { OccasionsDatabasePayload() }
+          inMemoryPayload = loaded
+          return loaded
+      }
+
+      fun getOccasionsForDate(dateInfo: TripleDateInfo): List<ResolvedOccasion> {
+          val payload = getPayload()
+          val result = mutableListOf<ResolvedOccasion>()
+          payload.jalali.filter { it.month == dateInfo.jalali.month && it.day ==
+  dateInfo.jalali.day }
+              .forEach { result.add(ResolvedOccasion(it.title, it.isHoliday, it.category, "‫))"شمسی‬
+  }
+          if (dateInfo.jalali.month == 12 && dateInfo.jalali.day == 30 &&
+  dateInfo.isJalaliLeapYear) {
+              result.add(ResolvedOccasion("‫"روز پایانی سال کبیسه‬, true, "‫ "شمسی‬,"‫))"رسمی‬
+          }
+          payload.hijri.filter { it.month == dateInfo.hijri.month && it.day == dateInfo.hijri.day
+  }
+              .forEach { result.add(ResolvedOccasion(it.title, it.isHoliday, it.category, "‫))"قمری‬
+  }
+          payload.gregorian.filter { it.month == dateInfo.gregorian.month && it.day ==
+  dateInfo.gregorian.day }
+              .forEach { result.add(ResolvedOccasion(it.title, it.isHoliday, it.category, "‫))"میالدی‬
+Page 20 of 35                                       )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ data/repository/IranCitiesRepository.kt
+
+  package ir.persiancalendar.pro.data.repository
+
+  import android.Manifest
+  import android.annotation.SuppressLint
+  import android.content.Context
+  import android.content.pm.PackageManager
+  import android.location.Location
+  import android.location.LocationManager
+  import androidx.core.content.ContextCompat
+  import kotlinx.serialization.Serializable
+  import kotlinx.serialization.json.Json
+  import kotlin.math.atan2
+  import kotlin.math.cos
+  import kotlin.math.pow
+  import kotlin.math.sin
+  import kotlin.math.sqrt
+
+  @Serializable
+  data class IranCity(val name: String, val province: String, val lat: Double, val lon: Double)
+
+  class IranCitiesRepository(private val context: Context) {
+      private val json = Json { ignoreUnknownKeys = true }
+      @Volatile private var cachedCities: List<IranCity>? = null
+
+      fun getAllCities(): List<IranCity> {
+          cachedCities?.let { return it }
+          val loaded = runCatching {
+              val raw = context.assets.open("iran_cities.json").bufferedReader().use {
+  it.readText() }
+              json.decodeFromString<List<IranCity>>(raw)
+          }.getOrElse { listOf(IranCity("51.3890 ,35.6892 ,"‫ "تهران‬,"‫} ))تهران‬
+          cachedCities = loaded
+          return loaded
+      }
+
+      fun hasLocationPermission(): Boolean =
+          ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
+  == PackageManager.PERMISSION_GRANTED ||
+          ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+  PackageManager.PERMISSION_GRANTED
+
+      @SuppressLint("MissingPermission")
+      fun getLastKnownCityOrNull(): IranCity? {
+          if (!hasLocationPermission()) return null
+          val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager ?:
+  return null
+          var bestLocation: Location? = null
+          for (provider in lm.getProviders(true)) {
+              val loc = runCatching { lm.getLastKnownLocation(provider) }.getOrNull() ?: continue
+              if (bestLocation == null || loc.accuracy < bestLocation.accuracy) bestLocation = loc
+          }
+          val finalLoc = bestLocation ?: return null
+          val nearest = findNearestCity(finalLoc.latitude, finalLoc.longitude)
+          val label = if (nearest != null) "‫ حوالی( مکان فعلی‬${nearest.name})" else "‫( مکان فعلی‬GPS)"
+          return IranCity(label, nearest?.province.orEmpty(), finalLoc.latitude,
+  finalLoc.longitude)
+      }
+
+       fun findNearestCity(lat: Double, lon: Double): IranCity? = getAllCities().minByOrNull { city
+  ->
+            val r = 6371.0
+            val dLat = Math.toRadians(city.lat - lat); val dLon = Math.toRadians(city.lon - lon)
+Page 21 of 35                                        )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ data/repository/CalendarRepository.kt
+
+  package ir.persiancalendar.pro.data.repository
+
+  import ir.persiancalendar.pro.core.calendar.EventOccurrence
+  import ir.persiancalendar.pro.core.calendar.ParsedRecurrenceRule
+  import ir.persiancalendar.pro.core.calendar.RecurrenceEngine
+  import ir.persiancalendar.pro.core.calendar.RecurrenceFrequency
+  import ir.persiancalendar.pro.data.local.AppDatabase
+  import ir.persiancalendar.pro.data.local.entity.EventEntity
+  import ir.persiancalendar.pro.data.local.entity.ReminderEntity
+  import ir.persiancalendar.pro.data.local.entity.SavedFilterEntity
+  import ir.persiancalendar.pro.data.local.entity.TaskEntity
+  import ir.persiancalendar.pro.data.local.entity.TaskWithSubtasks
+  import ir.persiancalendar.pro.worker.ReminderScheduler
+  import kotlinx.coroutines.flow.Flow
+  import kotlinx.coroutines.flow.map
+  import java.time.Instant
+  import java.time.LocalDate
+  import java.time.ZoneId
+  import java.time.ZonedDateTime
+  import java.util.UUID
+
+  class CalendarRepository(private val database: AppDatabase, private val reminderScheduler:
+  ReminderScheduler) {
+      private val eventDao = database.eventDao()
+      private val taskDao = database.taskDao()
+      private val filterDao = database.savedFilterDao()
+
+      fun observeOccurrencesInRange(rangeStart: LocalDate, rangeEnd: LocalDate):
+  Flow<List<EventOccurrence>> {
+          val zone = ZoneId.systemDefault()
+          val startMillis = rangeStart.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+          val endMillis = rangeEnd.plusDays(2).atStartOfDay(zone).toInstant().toEpochMilli()
+          return eventDao.observeEventsInRange(startMillis, endMillis, rangeStart.toString(),
+  rangeEnd.toString())
+              .map { RecurrenceEngine.expandEventsForRange(it, rangeStart, rangeEnd, zone) }
+      }
+
+      suspend fun saveEvent(event: EventEntity, reminderOffsetsMinutes: List<Int>, channel: String
+  = "NOTIFICATION", soundUri: String? = null) {
+          val existing = eventDao.getEventWithRemindersById(event.id)
+          existing?.reminders?.forEach { reminderScheduler.cancelReminder(it.id) }
+
+          val updatedEvent = event.copy(updatedAt = System.currentTimeMillis())
+          val baseInstant = computeNextTriggerBaseInstant(updatedEvent)
+          val reminders = reminderOffsetsMinutes.distinct().map { offsetMin ->
+              ReminderEntity(
+                  id = UUID.randomUUID().toString(), eventId = updatedEvent.id,
+                  offsetMinutes = offsetMin, triggerAt = baseInstant - (offsetMin * 60_000L),
+                  channel = channel, soundUri = soundUri, exactRequired = true, enabled = true
+              )
+          }
+          eventDao.saveEventWithReminders(updatedEvent, reminders)
+          reminders.forEach { reminderScheduler.scheduleEventReminder(it, updatedEvent.title,
+  updatedEvent.location) }
+      }
+
+       suspend fun saveSingleOccurrenceException(
+           masterEvent: EventEntity, originalOccurrenceDate: LocalDate,
+           modifiedStartInstant: Long, modifiedEndInstant: Long,
+           modifiedTitle: String, modifiedLocation: String?, modifiedDescription: String?,
+           reminderOffsetsMinutes: List<Int>
+       ) {
+Page 22 of 35                                       )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ data/backup/BackupManager.kt
+
+  package ir.persiancalendar.pro.data.backup
+
+  import android.content.Context
+  import android.net.Uri
+  import android.security.keystore.KeyGenParameterSpec
+  import android.security.keystore.KeyProperties
+  import android.util.Base64
+  import ir.persiancalendar.pro.data.local.AppDatabase
+  import ir.persiancalendar.pro.data.local.entity.CalendarSourceEntity
+  import ir.persiancalendar.pro.data.local.entity.EventEntity
+  import ir.persiancalendar.pro.data.local.entity.ReminderEntity
+  import ir.persiancalendar.pro.data.local.entity.TaskEntity
+  import ir.persiancalendar.pro.worker.ReminderScheduler
+  import kotlinx.coroutines.Dispatchers
+  import kotlinx.coroutines.withContext
+  import kotlinx.serialization.Serializable
+  import kotlinx.serialization.encodeToString
+  import kotlinx.serialization.json.Json
+  import java.security.KeyStore
+  import javax.crypto.Cipher
+  import javax.crypto.KeyGenerator
+  import javax.crypto.SecretKey
+  import javax.crypto.spec.GCMParameterSpec
+
+  @Serializable
+  data class BackupPayload(
+      val schemaVersion: Int = 1, val exportedAtMillis: Long = System.currentTimeMillis(),
+      val events: List<EventEntity> = emptyList(), val reminders: List<ReminderEntity> =
+  emptyList(), val tasks: List<TaskEntity> = emptyList()
+  )
+
+  @Serializable
+  data class EncryptedBackupEnvelope(
+      val encrypted: Boolean = true, val algorithm: String = "AES/GCM/NoPadding",
+      val ivBase64: String, val cipherTextBase64: String
+  )
+
+  data class RestoreSummary(val restoredEventsCount: Int, val restoredRemindersCount: Int, val
+  restoredTasksCount: Int)
+
+  class BackupManager(private val context: Context, private val database: AppDatabase, private val
+  reminderScheduler: ReminderScheduler) {
+      private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults =
+  true }
+
+      suspend fun exportToUri(targetUri: Uri, encryptWithKeystore: Boolean): Result<Unit> =
+  withContext(Dispatchers.IO) {
+          runCatching {
+              val payload = BackupPayload(
+                  events = database.eventDao().getAllEventsSnapshot(),
+                  reminders = database.eventDao().getAllRemindersSnapshot(),
+                  tasks = database.taskDao().getAllTasksSnapshot()
+              )
+              val plainJson = json.encodeToString(payload)
+              val outputContent = if (encryptWithKeystore)
+  json.encodeToString(encryptString(plainJson)) else plainJson
+              context.contentResolver.openOutputStream(targetUri)?.use {
+  it.write(outputContent.toByteArray(Charsets.UTF_8)); it.flush() }
+                  ?: error("‫دسترسی به مسیر ذخیره‌سازی ممکن نشد‬.")
+          }
+      }
+
+
+Page 23 of 35                                      )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ data/sync/DeviceCalendarSyncManager.kt
+
+  package ir.persiancalendar.pro.data.sync
+
+  import android.Manifest
+  import android.annotation.SuppressLint
+  import android.content.Context
+  import android.content.pm.PackageManager
+  import android.provider.CalendarContract
+  import androidx.core.content.ContextCompat
+  import ir.persiancalendar.pro.data.local.AppDatabase
+  import ir.persiancalendar.pro.data.local.entity.CalendarSourceEntity
+  import ir.persiancalendar.pro.data.local.entity.EventEntity
+  import kotlinx.coroutines.Dispatchers
+  import kotlinx.coroutines.withContext
+  import java.time.Instant
+  import java.time.LocalDate
+  import java.time.ZoneId
+  import java.util.UUID
+
+  data class SyncReport(val importedCount: Int, val updatedCount: Int, val conflictCount: Int)
+
+  class DeviceCalendarSyncManager(private val context: Context, private val database: AppDatabase)
+  {
+
+      fun hasReadCalendarPermission(): Boolean =
+          ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
+  PackageManager.PERMISSION_GRANTED
+
+       @SuppressLint("MissingPermission")
+       suspend fun syncDeviceCalendarsAndEvents(
+           rangeStart: LocalDate = LocalDate.now().minusMonths(2),
+           rangeEnd: LocalDate = LocalDate.now().plusYears(1)
+       ): Result<SyncReport> = withContext(Dispatchers.IO) {
+           runCatching {
+               if (!hasReadCalendarPermission()) return@runCatching SyncReport(0, 0, 0)
+               val sourceDao = database.calendarSourceDao(); val eventDao = database.eventDao()
+               val activeDeviceSourceIds = mutableSetOf<String>()
+
+              context.contentResolver.query(
+                  CalendarContract.Calendars.CONTENT_URI,
+                  arrayOf(CalendarContract.Calendars._ID,
+  CalendarContract.Calendars.CALENDAR_DISPLAY_NAME, CalendarContract.Calendars.ACCOUNT_NAME,
+  CalendarContract.Calendars.CALENDAR_COLOR),
+                  "${CalendarContract.Calendars.VISIBLE} = 1", null, null
+              )?.use { cursor ->
+                  while (cursor.moveToNext()) {
+                      val calId = cursor.getLong(0); val sourceId = "device_cal_$calId"
+                      activeDeviceSourceIds.add(sourceId)
+                      val color = cursor.getInt(3)
+                      sourceDao.upsertSource(CalendarSourceEntity(sourceId,
+  cursor.getString(1).orEmpty().ifBlank { "‫} "تقویم دستگاه‬, "DEVICE_CALENDAR", cursor.getString(2),
+  true, if (color != 0) color else 0xFF1B518A.toInt()))
+                  }
+              }
+              if (activeDeviceSourceIds.isEmpty()) return@runCatching SyncReport(0, 0, 0)
+
+              val zone = ZoneId.systemDefault()
+              val existingMap = eventDao.getAllEventsSnapshot().filter { it.externalEventId !=
+  null }.associateBy { "${it.sourceCalendarId}:${it.externalEventId}" }
+              var imported = 0; var updated = 0; var conflicts = 0
+
+                context.contentResolver.query(
+                    CalendarContract.Events.CONTENT URI,
+Page 24 of 35                                         )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ worker/ReminderScheduler.kt & AlarmReceiver.kt &
+ BootAndTimezoneReceiver.kt
+
+  // --- ReminderScheduler.kt ---
+  package ir.persiancalendar.pro.worker
+
+  import android.app.AlarmManager
+  import android.app.NotificationChannel
+  import android.app.NotificationManager
+  import android.app.PendingIntent
+  import android.content.Context
+  import android.content.Intent
+  import android.os.Build
+  import ir.persiancalendar.pro.data.local.dao.EventDao
+  import ir.persiancalendar.pro.data.local.entity.ReminderEntity
+
+  class ReminderScheduler(private val context: Context) {
+      private val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+      init { ensureNotificationChannels() }
+
+      fun ensureNotificationChannels() {
+          val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+          nm.createNotificationChannel(NotificationChannel(CHANNEL_EVENT_REMINDERS, "‫"یادآور رویدادها‬,
+  NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
+          nm.createNotificationChannel(NotificationChannel(CHANNEL_ADHAN, "‫"اعالن اوقات شرعی و اذان‬,
+  NotificationManager.IMPORTANCE_HIGH).apply { enableVibration(true) })
+      }
+
+      fun canScheduleExactAlarms(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+  alarmManager.canScheduleExactAlarms() else true
+
+      fun scheduleEventReminder(reminder: ReminderEntity, eventTitle: String, eventLocation:
+  String?) {
+          if (!reminder.enabled || reminder.triggerAt <= System.currentTimeMillis()) {
+  cancelReminder(reminder.id); return }
+          val intent = Intent(context, AlarmReceiver::class.java).apply {
+              action = AlarmReceiver.ACTION_EVENT_REMINDER
+              putExtra(AlarmReceiver.EXTRA_REMINDER_ID, reminder.id);
+  putExtra(AlarmReceiver.EXTRA_EVENT_ID, reminder.eventId)
+              putExtra(AlarmReceiver.EXTRA_TITLE, eventTitle);
+  putExtra(AlarmReceiver.EXTRA_LOCATION, eventLocation.orEmpty())
+              putExtra(AlarmReceiver.EXTRA_SOUND_URI, reminder.soundUri);
+  putExtra(AlarmReceiver.EXTRA_CHANNEL_TYPE, reminder.channel)
+          }
+          val pi = PendingIntent.getBroadcast(context, reminder.id.hashCode(), intent,
+  PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+          scheduleTrigger(reminder.triggerAt, reminder.exactRequired, pi)
+      }
+
+      fun cancelReminder(reminderId: String) {
+          val pi = PendingIntent.getBroadcast(context, reminderId.hashCode(), Intent(context,
+  AlarmReceiver::class.java).apply { action = AlarmReceiver.ACTION_EVENT_REMINDER },
+  PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE)
+          if (pi != null) { alarmManager.cancel(pi); pi.cancel() }
+      }
+
+      fun schedulePrayerAlarm(prayerKey: String, prayerTitle: String, triggerAtMillis: Long,
+  soundUri: String?, volume: Float, vibrate: Boolean, respectDnd: Boolean) {
+          if (triggerAtMillis <= System.currentTimeMillis()) return
+          val intent = Intent(context, AlarmReceiver::class.java).apply {
+              action = AlarmReceiver.ACTION_ADHAN_ALARM
+              putExtra(AlarmReceiver.EXTRA_PRAYER_KEY, prayerKey);
+  putExtra(AlarmReceiver.EXTRA_TITLE, prayerTitle)
+                tE t (Al R i         EXTRA SOUND URI      dU i)
+Page 25 of 35                                         )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+                                            )‫ ویجت و صفحات برنامه‬،‫ ناوبری‬،‫ رابط کاربری (تم‬:‫بخش نهم‬
+ ui/theme/AppTheme.kt & ui/navigation/AppDestinations.kt &
+ MainAppScaffold.kt
+
+  // --- ui/theme/AppTheme.kt ---
+  package ir.persiancalendar.pro.ui.theme
+
+  import androidx.compose.foundation.isSystemInDarkTheme
+  import androidx.compose.material3.MaterialTheme
+  import androidx.compose.material3.Typography
+  import androidx.compose.material3.darkColorScheme
+  import androidx.compose.material3.lightColorScheme
+  import androidx.compose.runtime.Composable
+  import androidx.compose.runtime.CompositionLocalProvider
+  import androidx.compose.ui.graphics.Color
+  import androidx.compose.ui.platform.LocalLayoutDirection
+  import androidx.compose.ui.text.TextStyle
+  import androidx.compose.ui.text.font.FontFamily
+  import androidx.compose.ui.text.font.FontWeight
+  import androidx.compose.ui.unit.LayoutDirection
+  import androidx.compose.ui.unit.sp
+  import ir.persiancalendar.pro.data.model.ThemeMode
+  import ir.persiancalendar.pro.data.model.ThemePalette
+
+  private val AppTypography = Typography(
+      headlineMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
+  fontSize = 24.sp, lineHeight = 32.sp),
+      titleLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
+  fontSize = 20.sp, lineHeight = 28.sp),
+      titleMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
+  fontSize = 16.sp, lineHeight = 24.sp),
+      bodyLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
+  fontSize = 15.sp, lineHeight = 22.sp),
+      bodyMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Normal,
+  fontSize = 13.sp, lineHeight = 20.sp),
+      labelMedium = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
+  fontSize = 12.sp, lineHeight = 16.sp),
+      labelSmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
+  fontSize = 11.sp, lineHeight = 14.sp)
+  )
+
+  private fun buildColorScheme(palette: ThemePalette, darkTheme: Boolean) = when (palette) {
+      ThemePalette.TURQUOISE -> if (darkTheme) darkColorScheme(primary = Color(0xFF4CDADA),
+  onPrimary = Color(0xFF003737), primaryContainer = Color(0xFF004F4F), onPrimaryContainer =
+  Color(0xFF6FF7F6), tertiary = Color(0xFFF6BE48), background = Color(0xFF101414), surface =
+  Color(0xFF101414), surfaceContainer = Color(0xFF192020), error = Color(0xFFFFB4AB))
+      else lightColorScheme(primary = Color(0xFF006A6A), onPrimary = Color(0xFFFFFFFF),
+  primaryContainer = Color(0xFF6FF7F6), onPrimaryContainer = Color(0xFF002020), tertiary =
+  Color(0xFF7D5700), background = Color(0xFFF8FAFA), surface = Color(0xFFF8FAFA), surfaceContainer
+  = Color(0xFFEDF2F2), error = Color(0xFFBA1A1A))
+      ThemePalette.EMERALD -> if (darkTheme) darkColorScheme(primary = Color(0xFF82D995),
+  primaryContainer = Color(0xFF005321), tertiary = Color(0xFFF6BE48), surfaceContainer =
+  Color(0xFF18201A))
+      else lightColorScheme(primary = Color(0xFF146C2E), primaryContainer = Color(0xFF9EF6AF),
+  tertiary = Color(0xFF7D5700), surfaceContainer = Color(0xFFECF3EC))
+      ThemePalette.NAVY -> if (darkTheme) darkColorScheme(primary = Color(0xFFA2C9FF),
+  primaryContainer = Color(0xFF004881), tertiary = Color(0xFFF6BE48), surfaceContainer =
+  Color(0xFF1B1F27))
+      else lightColorScheme(primary = Color(0xFF1B518A), primaryContainer = Color(0xFFD3E4FF),
+  tertiary = Color(0xFF7D5700), surfaceContainer = Color(0xFFECEFF7))
+      ThemePalette.LAVENDER -> if (darkTheme) darkColorScheme(primary = Color(0xFFD0BCFF),
+  primaryContainer = Color(0xFF4F378B), surfaceContainer = Color(0xFF211F26))
+
+Page 26 of 35                                        )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ ui/widget/TodayWidget.kt & worker/WidgetUpdateWorker.kt
+
+  // --- ui/widget/TodayWidget.kt ---
+  package ir.persiancalendar.pro.ui.widget
+
+  import android.content.Context
+  import androidx.compose.runtime.Composable
+  import androidx.compose.ui.graphics.Color
+  import androidx.compose.ui.unit.dp
+  import androidx.compose.ui.unit.sp
+  import androidx.glance.GlanceId
+  import androidx.glance.GlanceModifier
+  import androidx.glance.action.actionStartActivity
+  import androidx.glance.action.clickable
+  import androidx.glance.appwidget.GlanceAppWidget
+  import androidx.glance.appwidget.GlanceAppWidgetReceiver
+  import androidx.glance.appwidget.cornerRadius
+  import androidx.glance.appwidget.provideContent
+  import androidx.glance.background
+  import androidx.glance.layout.Alignment
+  import androidx.glance.layout.Column
+  import androidx.glance.layout.Row
+  import androidx.glance.layout.Spacer
+  import androidx.glance.layout.fillMaxSize
+  import androidx.glance.layout.fillMaxWidth
+  import androidx.glance.layout.height
+  import androidx.glance.layout.padding
+  import androidx.glance.text.FontWeight
+  import androidx.glance.text.Text
+  import androidx.glance.text.TextStyle
+  import androidx.glance.unit.ColorProvider
+  import ir.persiancalendar.pro.MainActivity
+  import ir.persiancalendar.pro.core.calendar.TripleCalendarEngine
+  import ir.persiancalendar.pro.core.prayer.PrayerTimesEngine
+  import ir.persiancalendar.pro.data.repository.OccasionsRepository
+  import ir.persiancalendar.pro.data.repository.SettingsRepository
+  import java.time.LocalDate
+
+  class TodayWidget : GlanceAppWidget() {
+      override suspend fun provideGlance(context: Context, id: GlanceId) {
+          val settingsRepo = SettingsRepository(context)
+          val userSettings = settingsRepo.getUserSettings()
+          val prayerSettings = settingsRepo.getPrayerSettings()
+          val today = LocalDate.now()
+          val dateInfo = TripleCalendarEngine.fromGregorian(today, userSettings)
+          val occasions = OccasionsRepository(context).getOccasionsForDate(dateInfo)
+          val prayers = PrayerTimesEngine.calculateForDate(today, prayerSettings,
+  userSettings.usePersianDigits)
+          val digits = userSettings.usePersianDigits
+
+          val jalaliTitle = "${dateInfo.dayOfWeekPersian}،
+  ${dateInfo.jalali.formatReadable(digits)}"
+          val secondaryDates = buildList {
+              if (userSettings.showHijri) add(dateInfo.hijri.formatReadable(digits))
+              if (userSettings.showGregorian) add(dateInfo.gregorian.formatReadable(digits))
+          }.joinToString(" | ")
+          val occasionText = occasions.firstOrNull()?.title ?: "‫"بدون مناسبت خاص‬
+          val isHoliday = dateInfo.isFriday || occasions.any { it.isHoliday }
+          val nextPrayerText = prayers.nextPrayer?.let { "${it.type.persianTitle}:
+  ${it.formattedTime}" } ?: prayerSettings.cityName
+
+            provideContent {
+                Column(
+                    modifier =
+Page 27 of 35                                      )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ ui/screens/TodayScreen.kt
+
+  package ir.persiancalendar.pro.ui.screens
+
+  import androidx.compose.foundation.background
+  import androidx.compose.foundation.clickable
+  import androidx.compose.foundation.layout.*
+  import androidx.compose.foundation.lazy.LazyColumn
+  import androidx.compose.foundation.lazy.LazyRow
+  import androidx.compose.foundation.lazy.items
+  import androidx.compose.foundation.shape.CircleShape
+  import androidx.compose.foundation.shape.RoundedCornerShape
+  import androidx.compose.material.icons.Icons
+  import androidx.compose.material.icons.outlined.Explore
+  import androidx.compose.material.icons.outlined.LocationOn
+  import androidx.compose.material.icons.outlined.Search
+  import androidx.compose.material.icons.rounded.CheckCircle
+  import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+  import androidx.compose.material3.*
+  import androidx.compose.runtime.Composable
+  import androidx.compose.ui.Alignment
+  import androidx.compose.ui.Modifier
+  import androidx.compose.ui.draw.clip
+  import androidx.compose.ui.graphics.Color
+  import androidx.compose.ui.text.style.TextDecoration
+  import androidx.compose.ui.text.style.TextOverflow
+  import androidx.compose.ui.unit.dp
+  import ir.persiancalendar.pro.core.calendar.EventOccurrence
+  import ir.persiancalendar.pro.core.calendar.TripleCalendarEngine
+  import ir.persiancalendar.pro.core.calendar.TripleDateInfo
+  import ir.persiancalendar.pro.core.prayer.DailyPrayerTimes
+  import ir.persiancalendar.pro.data.local.entity.TaskEntity
+  import ir.persiancalendar.pro.data.local.entity.TaskWithSubtasks
+  import ir.persiancalendar.pro.data.model.UserSettings
+  import ir.persiancalendar.pro.data.repository.ResolvedOccasion
+  import java.time.Instant
+  import java.time.ZoneId
+  import java.time.format.DateTimeFormatter
+
+  @OptIn(ExperimentalMaterial3Api::class)
+  @Composable
+  fun TodayScreen(
+      todayInfo: TripleDateInfo, occasions: List<ResolvedOccasion>, prayerTimes: DailyPrayerTimes,
+      upcomingEvents: List<EventOccurrence>, todayTasks: List<TaskWithSubtasks>, userSettings:
+  UserSettings,
+      onOpenQibla: () -> Unit, onOpenSearch: () -> Unit,
+      onToggleTask: (TaskEntity, Boolean) -> Unit, onEventClick: (EventOccurrence) -> Unit
+  ) {
+      val digits = userSettings.usePersianDigits
+      val isHoliday = todayInfo.isFriday || occasions.any { it.isHoliday }
+
+       Column(modifier = Modifier.fillMaxSize()) {
+           TopAppBar(
+               title = { Text("‫"امروز‬, style = MaterialTheme.typography.titleLarge) },
+               actions = {
+                   IconButton(onClick = onOpenQibla) { Icon(Icons.Outlined.Explore, "‫} )"قبله‌نما‬
+                   IconButton(onClick = onOpenSearch) { Icon(Icons.Outlined.Search, "‫} )"جست‌وجو‬
+               }
+           )
+
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom =
+  88.dp),
+Page 28 of 35                                        )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ ui/screens/CalendarScreen.kt
+
+  package ir.persiancalendar.pro.ui.screens
+
+  import androidx.compose.foundation.*
+  import androidx.compose.foundation.layout.*
+  import androidx.compose.foundation.lazy.LazyColumn
+  import androidx.compose.foundation.lazy.grid.GridCells
+  import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+  import androidx.compose.foundation.lazy.items
+  import androidx.compose.foundation.shape.CircleShape
+  import androidx.compose.foundation.shape.RoundedCornerShape
+  import androidx.compose.material.icons.Icons
+  import androidx.compose.material.icons.outlined.Search
+  import androidx.compose.material.icons.rounded.ChevronLeft
+  import androidx.compose.material.icons.rounded.ChevronRight
+  import androidx.compose.material3.*
+  import androidx.compose.runtime.*
+  import androidx.compose.ui.Alignment
+  import androidx.compose.ui.Modifier
+  import androidx.compose.ui.draw.clip
+  import androidx.compose.ui.text.font.FontWeight
+  import androidx.compose.ui.text.style.TextAlign
+  import androidx.compose.ui.unit.dp
+  import ir.persiancalendar.pro.core.calendar.EventOccurrence
+  import ir.persiancalendar.pro.core.calendar.TripleCalendarEngine
+  import ir.persiancalendar.pro.core.calendar.TripleDateInfo
+  import ir.persiancalendar.pro.data.model.UserSettings
+  import ir.persiancalendar.pro.data.repository.ResolvedOccasion
+  import java.time.LocalDate
+
+  enum class CalendarViewMode(val title: String) { MONTH("‫)"ماهانه‬, WEEK("‫)"هفتگی‬, DAY("‫)"روزانه‬,
+  YEAR("‫} )"ساالنه‬
+
+  @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+  @Composable
+  fun CalendarScreen(
+      selectedDate: LocalDate, onSelectDate: (LocalDate) -> Unit, onLongPressDate: (LocalDate) ->
+  Unit,
+      occurrencesInRange: List<EventOccurrence>, getOccasionsForDate: (TripleDateInfo) ->
+  List<ResolvedOccasion>,
+      userSettings: UserSettings, onOpenSearch: () -> Unit, onEventClick: (EventOccurrence) ->
+  Unit
+  ) {
+      val digits = userSettings.usePersianDigits
+      val today = remember { LocalDate.now() }
+      val selectedInfo = remember(selectedDate, userSettings) {
+  TripleCalendarEngine.fromGregorian(selectedDate, userSettings) }
+      var viewMode by remember { mutableStateOf(CalendarViewMode.MONTH) }
+      var displayedJalaliYear by remember(selectedInfo.jalali.year) {
+  mutableIntStateOf(selectedInfo.jalali.year) }
+      var displayedJalaliMonth by remember(selectedInfo.jalali.month) {
+  mutableIntStateOf(selectedInfo.jalali.month) }
+
+      val monthCells = remember(displayedJalaliYear, displayedJalaliMonth, userSettings) {
+          TripleCalendarEngine.buildJalaliMonthGrid(displayedJalaliYear, displayedJalaliMonth,
+  today, userSettings)
+      }
+      val selectedDayEvents = remember(occurrencesInRange, selectedDate) {
+  occurrencesInRange.filter { it.occurrenceDate == selectedDate } }
+      val selectedDayOccasions = remember(selectedInfo) { getOccasionsForDate(selectedInfo) }
+
+       Column(modifier = Modifier.fillMaxSize()) {
+           TopAppBar(
+Page 29 of 35                                          )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ ui/screens/EventEditorSheet.kt
+
+  package ir.persiancalendar.pro.ui.screens
+
+  import androidx.compose.foundation.background
+  import androidx.compose.foundation.border
+  import androidx.compose.foundation.clickable
+  import androidx.compose.foundation.layout.*
+  import androidx.compose.foundation.rememberScrollState
+  import androidx.compose.foundation.shape.CircleShape
+  import androidx.compose.foundation.verticalScroll
+  import androidx.compose.material3.*
+  import androidx.compose.runtime.*
+  import androidx.compose.ui.Alignment
+  import androidx.compose.ui.Modifier
+  import androidx.compose.ui.draw.clip
+  import androidx.compose.ui.graphics.Color
+  import androidx.compose.ui.unit.dp
+  import ir.persiancalendar.pro.core.calendar.EventOccurrence
+  import ir.persiancalendar.pro.core.calendar.ParsedRecurrenceRule
+  import ir.persiancalendar.pro.core.calendar.RecurrenceFrequency
+  import ir.persiancalendar.pro.core.calendar.TripleCalendarEngine
+  import ir.persiancalendar.pro.data.local.entity.EventEntity
+  import java.time.Instant
+  import java.time.LocalDate
+  import java.time.LocalTime
+  import java.time.ZoneId
+  import java.time.ZonedDateTime
+  import java.util.UUID
+
+  @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+  @Composable
+  fun EventEditorSheet(
+      targetDate: LocalDate, editingOccurrence: EventOccurrence?, usePersianDigits: Boolean,
+      onDismiss: () -> Unit,
+      onSaveEvent: (event: EventEntity, reminderOffsets: List<Int>, editOnlyThisOccurrence:
+  Boolean) -> Unit,
+      onDeleteEvent: (occurrence: EventOccurrence, deleteOnlyThisOccurrence: Boolean) -> Unit
+  ) {
+      val zone = ZoneId.systemDefault()
+      val baseEvent = editingOccurrence?.effectiveEvent
+      var title by remember { mutableStateOf(baseEvent?.title.orEmpty()) }
+      var description by remember { mutableStateOf(baseEvent?.description.orEmpty()) }
+      var location by remember { mutableStateOf(baseEvent?.location.orEmpty()) }
+      var link by remember { mutableStateOf(baseEvent?.link.orEmpty()) }
+      var allDay by remember { mutableStateOf(baseEvent?.allDay ?: false) }
+
+      val initialStartTime = remember(baseEvent) { if (baseEvent != null)
+  Instant.ofEpochMilli(baseEvent.startInstant).atZone(zone).toLocalTime() else LocalTime.of(9, 0)
+  }
+      var startHour by remember { mutableIntStateOf(initialStartTime.hour) }
+      var startMinute by remember { mutableIntStateOf(initialStartTime.minute) }
+      var durationMinutes by remember { mutableIntStateOf(60) }
+
+      val eventColors = listOf(0xFF006A6A.toInt(), 0xFF146C2E.toInt(), 0xFF1B518A.toInt(),
+  0xFF6750A4.toInt(), 0xFF9A4522.toInt(), 0xFFBA1A1A.toInt())
+      var selectedColor by remember { mutableIntStateOf(baseEvent?.color ?: eventColors.first()) }
+      var frequency by remember {
+  mutableStateOf(ParsedRecurrenceRule.parse(baseEvent?.recurrenceRule).frequency) }
+      var selectedReminders by remember { mutableStateOf(editingOccurrence?.reminders?.map {
+  it.offsetMinutes }?.toSet() ?: setOf(15)) }
+      var editOnlySingleOccurrence by remember {
+  mutableStateOf(editingOccurrence?.isRecurringInstance == true) }
+
+
+Page 30 of 35                                      )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ ui/screens/TasksScreen.kt & OccasionsScreen.kt & QiblaScreen.kt &
+ SearchScreen.kt
+
+  // --- ui/screens/TasksScreen.kt ---
+  package ir.persiancalendar.pro.ui.screens
+
+  import androidx.compose.foundation.clickable
+  import androidx.compose.foundation.layout.*
+  import androidx.compose.foundation.lazy.LazyColumn
+  import androidx.compose.foundation.lazy.items
+  import androidx.compose.foundation.shape.RoundedCornerShape
+  import androidx.compose.material.icons.Icons
+  import androidx.compose.material.icons.outlined.AddCircleOutline
+  import androidx.compose.material.icons.outlined.DeleteOutline
+  import androidx.compose.material.icons.outlined.SubdirectoryArrowLeft
+  import androidx.compose.material.icons.rounded.CheckCircle
+  import androidx.compose.material.icons.rounded.RadioButtonUnchecked
+  import androidx.compose.material3.*
+  import androidx.compose.runtime.*
+  import androidx.compose.ui.Alignment
+  import androidx.compose.ui.Modifier
+  import androidx.compose.ui.text.style.TextDecoration
+  import androidx.compose.ui.unit.dp
+  import ir.persiancalendar.pro.core.calendar.ParsedRecurrenceRule
+  import ir.persiancalendar.pro.core.calendar.RecurrenceFrequency
+  import ir.persiancalendar.pro.core.calendar.TripleCalendarEngine
+  import ir.persiancalendar.pro.data.local.entity.TaskEntity
+  import ir.persiancalendar.pro.data.local.entity.TaskWithSubtasks
+  import java.time.LocalDate
+  import java.time.ZoneId
+  import java.util.UUID
+
+  @OptIn(ExperimentalMaterial3Api::class)
+  @Composable
+  fun TasksScreen(
+      tasksWithSubtasks: List<TaskWithSubtasks>, usePersianDigits: Boolean, showNewTaskSheet:
+  Boolean,
+      onDismissNewTaskSheet: () -> Unit, onSaveTask: (TaskEntity) -> Unit,
+      onToggleTask: (TaskEntity, Boolean) -> Unit, onUpdateProgress: (String, Int) -> Unit,
+  onDeleteTask: (TaskEntity) -> Unit
+  ) {
+      var filterStatus by remember { mutableIntStateOf(-1) }
+      var subtaskTargetParent by remember { mutableStateOf<TaskEntity?>(null) }
+      var newSubtaskTitle by remember { mutableStateOf("") }
+      val filteredTasks = remember(tasksWithSubtasks, filterStatus) {
+          when (filterStatus) { 0 -> tasksWithSubtasks.filter { it.task.status != 2 }; 2 ->
+  tasksWithSubtasks.filter { it.task.status == 2 }; else -> tasksWithSubtasks }
+      }
+
+      Column(modifier = Modifier.fillMaxSize()) {
+            TopAppBar(title = { Text("‫"مدیریت وظایف‬, style = MaterialTheme.typography.titleLarge) })
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+  horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  FilterChip(selected = filterStatus == -1, onClick = { filterStatus = -1 }, label = {
+  Text("‫( همه‬${TripleCalendarEngine.formatDigits(tasksWithSubtasks.size.toString(),
+  usePersianDigits)})") })
+                  FilterChip(selected = filterStatus == 0, onClick = { filterStatus = 0 }, label = {
+  Text("‫)} )"در جریان‬
+                  FilterChip(selected = filterStatus == 2, onClick = { filterStatus = 2 }, label = {
+  Text("‫)} )"انجام‌شده‬
+            }
+            LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start =
+  16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp), verticalArrangement =
+  A             t      dB (12 d )) {
+Page 31 of 35                                        )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ ui/screens/SettingsScreen.kt
+
+  package ir.persiancalendar.pro.ui.screens
+
+  import android.content.Intent
+  import android.net.Uri
+  import android.os.Build
+  import android.provider.Settings
+  import androidx.compose.foundation.background
+  import androidx.compose.foundation.border
+  import androidx.compose.foundation.clickable
+  import androidx.compose.foundation.layout.*
+  import androidx.compose.foundation.lazy.LazyColumn
+  import androidx.compose.foundation.lazy.items
+  import androidx.compose.foundation.shape.CircleShape
+  import androidx.compose.foundation.shape.RoundedCornerShape
+  import androidx.compose.material.icons.Icons
+  import androidx.compose.material.icons.outlined.*
+  import androidx.compose.material3.*
+  import androidx.compose.runtime.*
+  import androidx.compose.ui.Alignment
+  import androidx.compose.ui.Modifier
+  import androidx.compose.ui.draw.clip
+  import androidx.compose.ui.graphics.Color
+  import androidx.compose.ui.platform.LocalContext
+  import androidx.compose.ui.unit.dp
+  import ir.persiancalendar.pro.core.calendar.TripleCalendarEngine
+  import ir.persiancalendar.pro.data.model.*
+  import ir.persiancalendar.pro.data.repository.IranCity
+  import ir.persiancalendar.pro.worker.AdhanAudioController
+
+  @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+  @Composable
+  fun SettingsScreen(
+      userSettings: UserSettings, prayerSettings: PrayerSettings, cities: List<IranCity>,
+      remoteOccasionsUrl: String, statusMessage: String?,
+      onUpdateUserSettings: ((UserSettings) -> UserSettings) -> Unit,
+      onUpdatePrayerSettings: ((PrayerSettings) -> PrayerSettings) -> Unit,
+      onSelectCity: (IranCity) -> Unit, onRequestGpsLocation: () -> Unit, onPickAdhanAudio: () ->
+  Unit,
+      onSyncDeviceCalendar: () -> Unit, onSaveRemoteOccasionsUrl: (String) -> Unit,
+      onExportBackupPlain: () -> Unit, onExportBackupEncrypted: () -> Unit, onRestoreBackup: () ->
+  Unit
+  ) {
+      val context = LocalContext.current; val digits = userSettings.usePersianDigits
+      var showCityDialog by remember { mutableStateOf(false) }; var cityQuery by remember {
+  mutableStateOf("") }
+      var urlInput by remember(remoteOccasionsUrl) { mutableStateOf(remoteOccasionsUrl) }
+
+       Column(modifier = Modifier.fillMaxSize()) {
+           TopAppBar(title = { Text("‫"تنظیمات و شخصی‌سازی‬, style = MaterialTheme.typography.titleLarge)
+  })
+          LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(start =
+  16.dp, end = 16.dp, top = 6.dp, bottom = 36.dp), verticalArrangement =
+  Arrangement.spacedBy(14.dp)) {
+              if (!statusMessage.isNullOrBlank()) {
+                  item { Card(colors = CardDefaults.cardColors(containerColor =
+  MaterialTheme.colorScheme.primaryContainer), shape = RoundedCornerShape(12.dp), modifier =
+  Modifier.fillMaxWidth()) { Text(statusMessage, style = MaterialTheme.typography.bodyMedium,
+  color = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(12.dp)) } }
+              }
+              item {
+                  Card(shape = RoundedCornerShape(18.dp), colors =
+  CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier =
+Page 32 of 35                                         )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+                                     ‫ و آزمون‌های واحد‬ViewModel ،‫ نقطه ورود اپلیکیشن‬:‫بخش دهم‬
+ PersianCalendarApp.kt & MainViewModel.kt
+
+  // --- PersianCalendarApp.kt ---
+  package ir.persiancalendar.pro
+
+  import android.app.Application
+  import ir.persiancalendar.pro.worker.ReminderScheduler
+  import ir.persiancalendar.pro.worker.WidgetUpdateWorker
+
+  class PersianCalendarApp : Application() {
+      override fun onCreate() {
+          super.onCreate()
+          ReminderScheduler(this).ensureNotificationChannels()
+          WidgetUpdateWorker.schedulePeriodicUpdate(this)
+      }
+  }
+
+  // --- MainViewModel.kt ---
+  package ir.persiancalendar.pro
+
+  import android.app.Application
+  import android.net.Uri
+  import androidx.lifecycle.AndroidViewModel
+  import androidx.lifecycle.viewModelScope
+  import ir.persiancalendar.pro.core.calendar.EventOccurrence
+  import ir.persiancalendar.pro.core.calendar.TripleDateInfo
+  import ir.persiancalendar.pro.core.prayer.DailyPrayerTimes
+  import ir.persiancalendar.pro.core.prayer.PrayerTimesEngine
+  import ir.persiancalendar.pro.data.backup.BackupManager
+  import ir.persiancalendar.pro.data.local.AppDatabase
+  import ir.persiancalendar.pro.data.local.entity.EventEntity
+  import ir.persiancalendar.pro.data.local.entity.SavedFilterEntity
+  import ir.persiancalendar.pro.data.local.entity.TaskEntity
+  import ir.persiancalendar.pro.data.model.PrayerSettings
+  import ir.persiancalendar.pro.data.model.UserSettings
+  import ir.persiancalendar.pro.data.repository.*
+  import ir.persiancalendar.pro.data.sync.DeviceCalendarSyncManager
+  import ir.persiancalendar.pro.worker.ReminderScheduler
+  import ir.persiancalendar.pro.worker.WidgetUpdateWorker
+  import kotlinx.coroutines.ExperimentalCoroutinesApi
+  import kotlinx.coroutines.flow.*
+  import kotlinx.coroutines.launch
+  import java.time.LocalDate
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  class MainViewModel(application: Application) : AndroidViewModel(application) {
+      private val database = AppDatabase.getInstance(application)
+      private val reminderScheduler = ReminderScheduler(application)
+      private val settingsRepository = SettingsRepository(application)
+      private val calendarRepository = CalendarRepository(database, reminderScheduler)
+      private val occasionsRepository = OccasionsRepository(application)
+      private val citiesRepository = IranCitiesRepository(application)
+      private val backupManager = BackupManager(application, database, reminderScheduler)
+      private val deviceSyncManager = DeviceCalendarSyncManager(application, database)
+
+      val userSettings: StateFlow<UserSettings> =
+  settingsRepository.userSettingsFlow.stateIn(viewModelScope,
+  SharingStarted.WhileSubscribed(5_000), UserSettings())
+      val prayerSettings: StateFlow<PrayerSettings> =
+  settingsRepository.prayerSettingsFlow.stateIn(viewModelScope,
+  SharingStarted.WhileSubscribed(5_000), PrayerSettings())
+      val remoteOccasionsUrl: StateFlow<String> =
+Page 33 of 35                                      )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ MainActivity.kt
+
+  package ir.persiancalendar.pro
+
+  import android.Manifest
+  import android.content.Intent
+  import android.os.Build
+  import android.os.Bundle
+  import androidx.activity.ComponentActivity
+  import androidx.activity.compose.rememberLauncherForActivityResult
+  import androidx.activity.compose.setContent
+  import androidx.activity.enableEdgeToEdge
+  import androidx.activity.result.contract.ActivityResultContracts
+  import androidx.activity.viewModels
+  import androidx.compose.runtime.*
+  import ir.persiancalendar.pro.core.calendar.TripleCalendarEngine
+  import ir.persiancalendar.pro.ui.navigation.MainAppScaffold
+  import ir.persiancalendar.pro.ui.navigation.MainTab
+  import ir.persiancalendar.pro.ui.screens.*
+  import ir.persiancalendar.pro.ui.theme.PersianCalendarTheme
+  import java.time.LocalDate
+
+  class MainActivity : ComponentActivity() {
+      private val viewModel: MainViewModel by viewModels()
+
+       override fun onCreate(savedInstanceState: Bundle?) {
+           super.onCreate(savedInstanceState)
+           enableEdgeToEdge()
+           setContent {
+               val userSettings by viewModel.userSettings.collectAsState()
+               val prayerSettings by viewModel.prayerSettings.collectAsState()
+               val remoteUrl by viewModel.remoteOccasionsUrl.collectAsState()
+               val selectedDate by viewModel.selectedDate.collectAsState()
+               val occurrences by viewModel.occurrencesInWindow.collectAsState()
+               val allTasks by viewModel.allTasks.collectAsState()
+               val todayTasks by viewModel.todayTasks.collectAsState()
+               val searchQuery by viewModel.searchQuery.collectAsState()
+               val searchResults by viewModel.searchResults.collectAsState()
+               val savedFilters by viewModel.savedFilters.collectAsState()
+               val todayPrayers by viewModel.todayPrayerTimes.collectAsState()
+               val statusMessage by viewModel.statusMessage.collectAsState()
+               val showEventEditor by viewModel.showEventEditor.collectAsState()
+               val editingOccurrence by viewModel.editingOccurrence.collectAsState()
+               val showNewTaskSheet by viewModel.showNewTaskSheet.collectAsState()
+               var pendingEncryptedBackup by remember { mutableStateOf(false) }
+
+              val notifLauncher =
+  rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+              LaunchedEffect(Unit) { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+  notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+
+              val locationLauncher =
+  rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants
+  ->
+                  if (grants.values.any { it }) viewModel.applyDeviceGpsLocation()
+                  else viewModel.showTransientMessage("‫مجوز مکان رد شد؛ شهر را از لیست انتخاب کنید‬.")
+              }
+              val calendarLauncher =
+  rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+                  if (granted) viewModel.syncDeviceCalendar()
+                  else viewModel.showTransientMessage("‫مجوز تقویم داده نشد؛ برنامه آفالین ادامه می‌دهد‬.")
+              }
+              val createBackupLauncher =
+  rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) {
+Page 34 of 35                                          )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+ app/src/test/java/ir/persiancalendar/pro/CalendarEngineTest.kt
+
+  package ir.persiancalendar.pro
+
+  import ir.persiancalendar.pro.core.calendar.*
+  import ir.persiancalendar.pro.data.local.entity.EventEntity
+  import ir.persiancalendar.pro.data.local.entity.EventWithReminders
+  import ir.persiancalendar.pro.data.model.UserSettings
+  import org.junit.Assert.*
+  import org.junit.Test
+  import java.time.LocalDate
+  import java.time.ZoneId
+
+  class CalendarEngineTest {
+      @Test
+      fun jalaliLeapYearAndYearBoundary_areAccurate() {
+          assertTrue(TripleCalendarEngine.isJalaliLeapYear(1403))
+          assertFalse(TripleCalendarEngine.isJalaliLeapYear(1404))
+          assertEquals(30, TripleCalendarEngine.jalaliMonthLength(1403, 12))
+          assertEquals(29, TripleCalendarEngine.jalaliMonthLength(1404, 12))
+          assertEquals(LocalDate.of(2025, 3, 20), TripleCalendarEngine.fromJalali(1403, 12,
+  30).gregorianDate)
+          assertEquals(LocalDate.of(2025, 3, 21), TripleCalendarEngine.fromJalali(1404, 1,
+  1).gregorianDate)
+      }
+
+      @Test
+      fun recurrenceEngine_handlesWeeklySeriesAndSingleException() {
+          val zone = ZoneId.of("Asia/Tehran")
+          val start = LocalDate.of(2026, 12, 1)
+          val master = EventEntity(
+              id = "series_1", title = "‫"جلسه هفتگی‬,
+              startInstant = start.atTime(10, 0).atZone(zone).toInstant().toEpochMilli(),
+              endInstant = start.atTime(11, 0).atZone(zone).toInstant().toEpochMilli(),
+              localStartDate = start.toString(), localEndDate = start.toString(), zoneId =
+  zone.id,
+              recurrenceRule = ParsedRecurrenceRule(frequency = RecurrenceFrequency.WEEKLY, count
+  = 4).toRuleString()
+          )
+          val cancelledSecond = master.copy(id = "exc_1", parentSeriesId = "series_1",
+  originalOccurrenceDate = "2026-12-08", isCancelledException = true)
+          val occurrences = RecurrenceEngine.expandEventsForRange(
+              listOf(EventWithReminders(master, emptyList()), EventWithReminders(cancelledSecond,
+  emptyList())),
+              LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31), zone
+          )
+          assertEquals(3, occurrences.size)
+          assertEquals(LocalDate.of(2026, 12, 15), occurrences[1].occurrenceDate)
+      }
+  }
+
+
+                                                               APK ‫ راهنمای عملی تبدیل کدها به فایل‬:‫بخش یازدهم‬
+                                                                 :APK ‫ و دریافت‬GitHub ‫روش پیشنهادی برای انتقال خودکار فایل‌ها به‬
+   ‫ روی کامپیوتر‬Cursor ‫ را در یکی از ابزارهای کدنویسی هوشمند (مانند‬PDF ‫ این فایل‬،‫ تحویل می‌دهد‬PDF ‫از آنجا که محیط چت فقط متن و‬
+   ‫ «تمام فایل‌های پروژه موجود در این سند را دقیقًا مطابق ساختار درختی بخش‬:‫ داخل مرورگر) باز کنید و بنویسید‬GitHub Codespaces ‫یا‬
+  ‫ شوید و فایل‬GitHub ‫ در سایت‬Actions ‫ وارد سربرگ‬،‫) آن‌ها به مخزن گیت‌هاب شما‬Push( ‫ پس از ساخته شدن فایل‌ها و ارسال‬.»‫سوم بساز‬
+                                                                       .‫ دانلود کنید‬Artifacts ‫ را از بخش‬app-debug.apk ‫آماده نصب‬
+
+
+Page 35 of 35                                                      )PersianCalendarPro( ‫مستندات جامع و سورس‌کد اپلیکیشن تقویم فارسی اندروید‬
+

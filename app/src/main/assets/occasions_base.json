@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "jalali": [
+    {"month":1,"day":1,"title":"نوروز","isHoliday":true,"category":"رسمی"},
+    {"month":1,"day":2,"title":"عید نوروز","isHoliday":true,"category":"رسمی"},
+    {"month":1,"day":3,"title":"عید نوروز","isHoliday":true,"category":"رسمی"},
+    {"month":1,"day":4,"title":"عید نوروز","isHoliday":true,"category":"رسمی"},
+    {"month":1,"day":13,"title":"روز طبیعت","isHoliday":true,"category":"رسمی"},
+    {"month":9,"day":30,"title":"شب یلدا","isHoliday":false,"category":"باستانی"}
+  ],
+  "hijri": [],
+  "gregorian": []
+}
